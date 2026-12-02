@@ -15,6 +15,10 @@ target = "2.0"
 [needs]
 
 [wants]
+# Teclado en pantalla para los campos de texto (login, busqueda, PIN)
+[[wants.service]]
+id = "com.amazon.inputmethod.service"
+
 # Estado de la red (Wi-Fi/cable, nombre y senal) para el diagnostico de soporte
 [[wants.service]]
 id = "com.amazon.network.service"
