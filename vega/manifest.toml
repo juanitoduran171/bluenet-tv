@@ -26,6 +26,29 @@ id = "com.amazon.network.service"
 [[wants.privilege]]
 id = "com.amazon.network.privilege.net-info"
 
+# Reproductor (W3C media): sesion de reproduccion, foco de audio y metricas
+[[wants.service]]
+id = "com.amazon.media.playersession.service"
+
+[[wants.service]]
+id = "com.amazon.audio.control"
+
+[[wants.service]]
+id = "com.amazon.mediametrics.service"
+
+# Decodificador de video por hardware (media_transform) y salida de audio
+[[wants.service]]
+id = "com.amazon.mediabuffer.service"
+
+[[wants.service]]
+id = "com.amazon.kepler.media_resource_manager"
+
+[[wants.service]]
+id = "com.amazon.mediatransform.service"
+
+[[wants.service]]
+id = "com.amazon.audio.stream"
+
 [[wants.module]]
 id = "/com.amazon.kepler.net.net_manager@INetManager"
 
@@ -35,3 +58,7 @@ id = "ec.net.blue.tv.main"
 runtime-module = "/com.amazon.kepler.runtime.react_native_kepler_4@IReactNativeKepler_0"
 launch-type = "singleton"
 categories = ["com.amazon.category.main"]
+
+# El panel Xtream sirve los canales por HTTP; sin esto el reproductor de Vega bloquea la URL.
+[network-traffic-policy.cleartext]
+allowed-domains = ["catv.blue.net.ec"]
