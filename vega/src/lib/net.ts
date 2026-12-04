@@ -11,9 +11,11 @@ export async function describeNetwork(): Promise<string> {
     if (st.type === NetInfoStateType.ethernet) {
       s = 'Red: cable (Ethernet)';
     } else if (st.type === NetInfoStateType.wifi) {
+      // En Vega el nombre de la red (SSID) exige un permiso restringido a apps firmadas por Amazon:
+      // se muestra solo si el sistema lo entrega; si no, solo la intensidad de la senal.
       const d = st.details || {};
-      const ssid = d.ssid && !/unknown ssid|invalid ssid/i.test(d.ssid) ? `«${d.ssid}»` : '(nombre no disponible)';
-      s = `Red: Wi-Fi ${ssid}` + (typeof d.strength === 'number' ? ` · señal ${d.strength}%` : '');
+      const ssid = d.ssid && !/unknown ssid|invalid ssid/i.test(d.ssid) ? ` «${d.ssid}»` : '';
+      s = `Red: Wi-Fi${ssid}` + (typeof d.strength === 'number' ? ` · señal ${d.strength}%` : '');
     } else if (st.type === NetInfoStateType.cellular) {
       s = 'Red: datos móviles';
     } else {

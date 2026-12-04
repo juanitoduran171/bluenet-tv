@@ -406,6 +406,78 @@ export async function seriesInfo(base: string, user: string, pass: string, serie
   return si;
 }
 
+// ------------------------------------------------------------------ ficha de pelicula
+
+export interface MovieInfo {
+  name: string;
+  plot: string;
+  cover: string; // poster
+  backdrop: string; // imagen de fondo
+  genre: string;
+  year: string;
+  rating: string;
+  duration: string;
+  director: string;
+  cast: string;
+  ext: string;
+}
+
+/** Ficha de una pelicula (get_vod_info). Campos ausentes quedan vacios. Port de XtreamClient.vodInfo. */
+export async function vodInfo(base: string, user: string, pass: string, vodId: string): Promise<MovieInfo> {
+  let body: string;
+  try {
+    body = (
+      await httpGet(
+        `${base}/player_api.php?username=${enc(user)}&password=${enc(pass)}&action=get_vod_info&vod_id=${enc(vodId)}`,
+        30000,
+      )
+    ).trim();
+  } catch (e: any) {
+    throw new ApiError(ErrKind.NETWORK, 'Error de red: ' + (e && e.message ? e.message : e));
+  }
+  const m: MovieInfo = {
+    name: '',
+    plot: '',
+    cover: '',
+    backdrop: '',
+    genre: '',
+    year: '',
+    rating: '',
+    duration: '',
+    director: '',
+    cast: '',
+    ext: '',
+  };
+  let root: any;
+  try {
+    root = JSON.parse(body);
+  } catch {
+    return m; // algunos paneles devuelven [] si no hay ficha
+  }
+  const info = root && root.info && typeof root.info === 'object' && !Array.isArray(root.info) ? root.info : null;
+  if (info) {
+    m.plot = str(info, 'plot') || str(info, 'description');
+    m.cover = str(info, 'movie_image') || str(info, 'cover_big');
+    if (Array.isArray(info.backdrop_path) && info.backdrop_path.length > 0) {
+      m.backdrop = String(info.backdrop_path[0] || '').trim();
+    }
+    m.genre = str(info, 'genre');
+    m.rating = str(info, 'rating');
+    m.duration = str(info, 'duration');
+    m.director = str(info, 'director');
+    m.cast = str(info, 'cast') || str(info, 'actors');
+    const date = str(info, 'releasedate') || str(info, 'release_date');
+    m.year = date.length >= 4 ? date.substring(0, 4) : date;
+    m.name = str(info, 'name');
+  }
+  const md = root && root.movie_data && typeof root.movie_data === 'object' ? root.movie_data : null;
+  if (md) {
+    m.name = m.name || str(md, 'name');
+    m.ext = str(md, 'container_extension');
+  }
+  return m;
+}
+
 // ------------------------------------------------------------------ URLs de reproduccion
 
 export const liveUrl = (base: string, u: string, p: string, id: string, ext: string) =>

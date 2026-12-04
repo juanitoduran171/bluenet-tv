@@ -3,6 +3,7 @@ import {AppState, BackHandler, StyleSheet, View} from 'react-native';
 import {LoginScreen} from './screens/LoginScreen';
 import {HomeScreen} from './screens/HomeScreen';
 import {SeriesScreen} from './screens/SeriesScreen';
+import {MovieScreen} from './screens/MovieScreen';
 import {PlayerScreen} from './screens/PlayerScreen';
 import {Stream} from './lib/xtream';
 import {loadSession} from './lib/session';
@@ -13,6 +14,7 @@ type Route =
   | {key: number; name: 'login'; noAuto?: boolean}
   | {key: number; name: 'home'; resume: boolean}
   | {key: number; name: 'series'; series: Stream}
+  | {key: number; name: 'movie'; movie: Stream}
   | {key: number; name: 'player'; queue: Stream[]; index: number; category: string};
 
 type RouteInput = Route extends infer R ? (R extends {key: number} ? Omit<R, 'key'> : never) : never;
@@ -77,6 +79,7 @@ export const App = () => {
                 active={top}
                 resume={r.resume}
                 onOpenSeries={series => push({name: 'series', series})}
+                onOpenMovie={movie => push({name: 'movie', movie})}
                 onPlay={(queue, index, category) => push({name: 'player', queue, index, category})}
                 onLogout={() => reset({name: 'login', noAuto: true})}
               />
@@ -84,7 +87,16 @@ export const App = () => {
             break;
           case 'series':
             screen = (
-              <SeriesScreen series={r.series} onPlay={(queue, index) => push({name: 'player', queue, index, category: ''})} />
+              <SeriesScreen active={top} series={r.series} onPlay={(queue, index) => push({name: 'player', queue, index, category: ''})} />
+            );
+            break;
+          case 'movie':
+            screen = (
+              <MovieScreen
+                active={top}
+                movie={r.movie}
+                onPlay={m => push({name: 'player', queue: [m], index: 0, category: ''})}
+              />
             );
             break;
           case 'player':
