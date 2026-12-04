@@ -418,7 +418,7 @@ const s = StyleSheet.create({
   prow: {height: ROW_H - 6, marginBottom: 6, flexDirection: 'row', alignItems: 'center', borderRadius: 10, paddingHorizontal: 10},
   focused: {backgroundColor: C.accent},
   pnum: {width: 56, color: C.muted, fontSize: 20, textAlign: 'right'},
-  plogo: {width: 64, height: 52, marginLeft: 14},
+  plogo: {width: 64, height: 52, marginLeft: 14, borderRadius: 8, backgroundColor: C.logoBg, padding: 3},
   pname: {color: C.text, fontSize: 24, marginLeft: 16, flex: 1},
   pcurrent: {color: C.accentLight},
 });

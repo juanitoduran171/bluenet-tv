@@ -7,7 +7,7 @@ en la UI normal. Todo el texto de la app está en español.
 ## Estructura
 - `app/` — **Android TV / teléfonos** (Java, sin Kotlin, UI construida en código, sin XML de layouts).
   - Reproductor: ExoPlayer (Media3 1.11.1) + `org.jellyfin.media3:media3-ffmpeg-decoder` (audio AC3/MP2/DTS).
-  - Servidor fijo en `Config.SERVER`. Versión actual 2.3 (versionCode 6).
+  - Servidor fijo en `Config.SERVER`. Versión actual 2.4 (versionCode 7).
   - Firma: `app/bluenet.keystore`, alias `bluenet`, clave `bluenet2026`. Usar SIEMPRE esta llave.
 - `vega/` — **Vega OS / Fire TV** (React Native 0.83, SDK Vega 2.0.x, `manifest.toml` con min/target OS 2.0).
   - Reproductor W3C (`@amazon-devices/react-native-w3cmedia`), en vivo como MPEG-TS directo (`.ts`).
