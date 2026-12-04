@@ -34,15 +34,15 @@ menú y errores para soporte, modo técnico oculto (7 toques al logo).
     acr_core_dump no son de la app) o `vega exec vda shell "loggingctl log -f"`.
   - Para iterar rápido en el emulador: `npm run build:debug` y Metro (`npm start`).
 
-## Estado actual (diciembre 2026) — TAREA PENDIENTE
+## Estado actual (diciembre 2026)
 - Android: funcionando bien en equipos reales (canales, películas, series).
-- Vega: el `.vpkg` compila sin errores e instala (Live App Testing en Fire TV Stick 4K Select y en el
-  emulador del SDK 2.0), pero **la app no arranca**: `launch-app` devuelve "Sending: pkg://ec.net.blue.tv.main"
-  con código 0 y no aparece nada en pantalla. Todavía no se ha capturado el log del fallo.
-  - Ojo: el SDK 0.24 no sirve (su emulador no tiene `/com.amazon.vega.os@IVega_2_0`); usar el 2.0.x.
-  - Siguiente paso: capturar el log filtrado al lanzar la app, encontrar el error de arranque
-    (sospechas: registro del componente `ec.net.blue.tv.main` en `index.js`/`app.json`, permisos del
-    módulo de red, imports de `react-native-kepler`) y corregir; luego subir versión a Live App Testing
-    (subir `build-number` en `manifest.toml` en cada envío).
+- Vega: arranca y reproduce canales, películas y series en Fire TV Stick real (Vega OS 2.1).
+  - Causa del fallo de arranque: versión de `@amazon-devices/react-native-async-storage` (usar `~2.1.9000000001`).
+  - `manifest.toml` necesita los `wants.service` del reproductor (media.*, audio.*, mediabuffer, mediatransform,
+    kepler.media_resource_manager), `net_manager`/`net-info` y `[network-traffic-policy.cleartext]` para el HTTP del panel.
+  - En el emulador las películas pueden fallar por códecs; probar en el Stick.
+  - El nombre de la red Wi-Fi no está disponible en Vega (permiso restringido): solo se muestra la señal.
+  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 2).
+- Icono: logotipo sin el anillo blanco, sobre fondo azul `#016FA5` (Android y Vega).
 - El servidor real (catv.blue.net.ec) solo es accesible desde la red del usuario; probar con cuenta de prueba
   que él proporcione (no guardar credenciales en el repo).

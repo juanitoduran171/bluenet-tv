@@ -284,11 +284,16 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
       }
       showOverlay();
     } else if (t === 'left' || t === 'right' || t === 'skip_backward' || t === 'skip_forward') {
+      // Algunas peliculas (.mkv sin Content-Length) no informan duracion: igual se permite saltar.
       const delta = t === 'left' || t === 'skip_backward' ? -10 : 10;
       const d = p.duration;
+      let target = Math.max(0, p.currentTime + delta);
       if (isFinite(d) && d > 0) {
-        p.currentTime = Math.max(0, Math.min(p.currentTime + delta, d - 1));
+        target = Math.min(target, d - 1);
       }
+      try {
+        p.currentTime = target;
+      } catch {}
       showOverlay();
     } else {
       showOverlay();
@@ -351,7 +356,7 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
           <Text style={s.info}>
             {live
               ? 'EN VIVO   •   ↑ ↓ cambiar canal   •   OK: lista de canales'
-              : `${paused ? 'Pausado' : 'Reproduciendo'}   ${fmt(pos.t)} / ${fmt(pos.d)}   •   ← → adelantar / retroceder`}
+              : `${paused ? 'Pausado' : 'Reproduciendo'}   ${fmt(pos.t)}${isFinite(pos.d) && pos.d > 0 ? ' / ' + fmt(pos.d) : ''}   •   ← → adelantar / retroceder`}
           </Text>
           {!live && pos.d > 0 ? (
             <View style={s.bar}>

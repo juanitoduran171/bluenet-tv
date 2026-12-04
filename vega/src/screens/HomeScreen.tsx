@@ -13,11 +13,13 @@ const ROW_H = 84;
 const CAT_H = 58;
 const POSTER_W = 200;
 const POSTER_H = 340;
+const CARD_W = POSTER_W + 12; // ancho de la tarjeta + margenes
 
 interface Props {
   active: boolean; // es la pantalla visible (las demas quedan debajo)
   resume: boolean; // al abrir la app: retomar el ultimo canal
   onOpenSeries: (s: Stream) => void;
+  onOpenMovie: (s: Stream) => void; // ficha de la pelicula antes de reproducir
   onPlay: (queue: Stream[], index: number, category: string) => void;
   onLogout: () => void;
 }
@@ -44,10 +46,19 @@ function CatItem(p: {cat: Category; current: boolean; onFocus: () => void; onPre
   );
 }
 
-function ChannelRow(p: {item: Stream; onPress: () => void}) {
+/** Al pulsar un elemento se pasa su referencia, para devolverle el foco al volver a esta pantalla. */
+type PressWithRef = (ref: any) => void;
+
+function ChannelRow(p: {item: Stream; onPress: PressWithRef}) {
   const [f, setF] = useState(false);
+  const ref = useRef<any>(null);
   return (
-    <Pressable onFocus={() => setF(true)} onBlur={() => setF(false)} onPress={p.onPress} style={[s.row, f && s.itemFocused]}>
+    <Pressable
+      ref={ref}
+      onFocus={() => setF(true)}
+      onBlur={() => setF(false)}
+      onPress={() => p.onPress(ref.current)}
+      style={[s.row, f && s.itemFocused]}>
       <View style={s.rowIcon}>
         {p.item.icon ? <Image source={{uri: p.item.icon}} style={s.rowIconImg} resizeMode="contain" /> : null}
       </View>
@@ -58,10 +69,16 @@ function ChannelRow(p: {item: Stream; onPress: () => void}) {
   );
 }
 
-function PosterCard(p: {item: Stream; onPress: () => void}) {
+function PosterCard(p: {item: Stream; onPress: PressWithRef}) {
   const [f, setF] = useState(false);
+  const ref = useRef<any>(null);
   return (
-    <Pressable onFocus={() => setF(true)} onBlur={() => setF(false)} onPress={p.onPress} style={[s.card, f && s.itemFocused]}>
+    <Pressable
+      ref={ref}
+      onFocus={() => setF(true)}
+      onBlur={() => setF(false)}
+      onPress={() => p.onPress(ref.current)}
+      style={[s.card, f && s.itemFocused]}>
       <View style={s.poster}>
         {p.item.icon ? <Image source={{uri: p.item.icon}} style={s.posterImg} resizeMode="cover" /> : null}
       </View>
@@ -72,20 +89,40 @@ function PosterCard(p: {item: Stream; onPress: () => void}) {
   );
 }
 
+/** Boton con una lupa: la busqueda solo se abre al pulsarlo (pasar por encima no despliega el teclado). */
+function SearchButton(p: {onPress: () => void; active: boolean}) {
+  const [f, setF] = useState(false);
+  return (
+    <Pressable
+      onFocus={() => setF(true)}
+      onBlur={() => setF(false)}
+      onPress={p.onPress}
+      style={[s.searchBtn, p.active && s.searchBtnActive, f && s.searchBtnFocused]}>
+      <View style={s.lens} />
+      <View style={s.handle} />
+    </Pressable>
+  );
+}
+
 // ------------------------------------------------------------------ pantalla
 
-export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Props) {
+export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, onLogout}: Props) {
   const [kind, setKind] = useState<Kind>(Kind.LIVE);
   const [cats, setCats] = useState<Category[]>([]);
   const [loadedCat, setLoadedCat] = useState(-1);
   const [items, setItems] = useState<Stream[]>([]);
   const [query, setQuery] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{text: string; action?: () => void; hint?: string} | null>(null);
   const [dialog, setDialog] = useState<{mode: PinMode; onDone: () => void} | null>(null);
   const [lockState, setLockState] = useState(Parental.unlocked); // fuerza repintado al bloquear/desbloquear
   const [net, setNet] = useState('');
   const [devMode, setDevMode] = useState(Session.devMode);
+  // columnas de la cuadricula segun el ancho real disponible (no todas las pantallas miden igual)
+  const [cols, setCols] = useState(4);
+  const lastPressed = useRef<any>(null);
+  const wasActive = useRef(active);
 
   const catCache = useRef(new Map<string, Category[]>());
   const streamCache = useRef(new Map<string, Stream[]>());
@@ -113,6 +150,20 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
       alive = false;
       clearInterval(t);
     };
+  }, [active]);
+
+  // ---- al volver a esta pantalla: el cursor regresa al elemento que se abrio
+  useEffect(() => {
+    if (active && !wasActive.current && lastPressed.current) {
+      const t = setTimeout(() => {
+        try {
+          lastPressed.current && lastPressed.current.requestTVFocus();
+        } catch {}
+      }, 50);
+      wasActive.current = active;
+      return () => clearTimeout(t);
+    }
+    wasActive.current = active;
   }, [active]);
 
   // ---- al volver a esta pantalla: el control parental pudo bloquearse (app en segundo plano)
@@ -244,6 +295,7 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
     }
     setKind(k);
     setQuery('');
+    setSearchOpen(false);
     setItems([]);
     setLoadedCat(-1);
     loadCategories(k);
@@ -310,9 +362,14 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
     }
   };
 
-  const open = (st: Stream, index: number) => {
+  const open = (st: Stream, index: number, ref: any) => {
+    lastPressed.current = ref;
     if (st.type === Kind.SERIES) {
       onOpenSeries(st);
+      return;
+    }
+    if (st.type === Kind.VOD) {
+      onOpenMovie(st);
       return;
     }
     const cat = loadedCat >= 0 && loadedCat < cats.length ? cats[loadedCat].id : '*';
@@ -355,14 +412,15 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
         setDialog(null);
         return true;
       }
-      if (query) {
+      if (query || searchOpen) {
         setQuery('');
+        setSearchOpen(false);
         return true;
       }
       return false;
     });
     return () => sub.remove();
-  }, [active, query, dialog]);
+  }, [active, query, searchOpen, dialog]);
 
   if (dialog) {
     return (
@@ -394,8 +452,25 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
         <Btn label="TV en vivo" selected={kind === Kind.LIVE} onPress={() => switchKind(Kind.LIVE)} style={s.tab} />
         <Btn label="Películas" selected={kind === Kind.VOD} onPress={() => switchKind(Kind.VOD)} style={s.tab} />
         <Btn label="Series" selected={kind === Kind.SERIES} onPress={() => switchKind(Kind.SERIES)} style={s.tab} />
+        {searchOpen ? (
+          <Field
+            autoFocus
+            value={query}
+            onChangeText={setQuery}
+            placeholder="Buscar"
+            returnKeyType="search"
+            onBlur={() => {
+              // si se sale sin escribir nada, vuelve a quedar solo la lupa
+              if (!query.trim()) {
+                setSearchOpen(false);
+              }
+            }}
+            style={s.search}
+          />
+        ) : (
+          <SearchButton active={!!query} onPress={() => setSearchOpen(true)} />
+        )}
         <View style={s.spacer} />
-        <Field value={query} onChangeText={setQuery} placeholder="Buscar" style={s.search} />
         <Btn small label="Control parental" onPress={onParentalButton} style={s.tab} />
         <Btn
           small
@@ -427,7 +502,14 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
             extraData={[loadedCat, lockState]}
           />
         </View>
-        <View style={s.content}>
+        <View
+          style={s.content}
+          onLayout={e => {
+            const n = Math.max(1, Math.floor(e.nativeEvent.layout.width / CARD_W));
+            if (n !== cols) {
+              setCols(n);
+            }
+          }}>
           {loading ? (
             <ActivityIndicator color={C.accentLight} size="large" style={s.center} />
           ) : message ? (
@@ -446,18 +528,18 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
             <FlatList
               data={shown}
               keyExtractor={(it, i) => it.id + ':' + i}
-              renderItem={({item, index}) => <ChannelRow item={item} onPress={() => open(item, index)} />}
+              renderItem={({item, index}) => <ChannelRow item={item} onPress={ref => open(item, index, ref)} />}
               getItemLayout={(_, i) => ({length: ROW_H, offset: ROW_H * i, index: i})}
               initialNumToRender={12}
               windowSize={7}
             />
           ) : (
             <FlatList
-              key={'grid' + kindKey}
+              key={'grid' + kindKey + cols}
               data={shown}
-              numColumns={6}
+              numColumns={cols}
               keyExtractor={(it, i) => it.id + ':' + i}
-              renderItem={({item, index}) => <PosterCard item={item} onPress={() => open(item, index)} />}
+              renderItem={({item, index}) => <PosterCard item={item} onPress={ref => open(item, index, ref)} />}
               initialNumToRender={18}
               windowSize={5}
             />
@@ -479,13 +561,38 @@ export function HomeScreen({active, resume, onOpenSeries, onPlay, onLogout}: Pro
 }
 
 const s = StyleSheet.create({
-  root: {flex: 1, backgroundColor: C.bg, paddingHorizontal: 48, paddingTop: 28, paddingBottom: 16},
+  // margen derecho mayor: muchos televisores recortan los bordes de la imagen (overscan)
+  root: {flex: 1, backgroundColor: C.bg, paddingLeft: 48, paddingRight: 88, paddingTop: 28, paddingBottom: 16},
   top: {flexDirection: 'row', alignItems: 'center', height: 76},
   logoBtn: {width: 72, height: 72, borderRadius: 36, marginRight: 16},
   logo: {width: 72, height: 72},
   tab: {marginLeft: 12},
   spacer: {flex: 1},
-  search: {width: 260, height: 56, marginLeft: 12},
+  search: {width: 280, height: 56, marginLeft: 12},
+  searchBtn: {
+    width: 56,
+    height: 56,
+    marginLeft: 12,
+    borderRadius: 28,
+    backgroundColor: C.panel,
+    borderWidth: 2,
+    borderColor: 'transparent',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  searchBtnActive: {backgroundColor: C.accent},
+  searchBtnFocused: {backgroundColor: C.accentLight, borderColor: C.text},
+  lens: {width: 20, height: 20, borderRadius: 10, borderWidth: 3, borderColor: C.text, marginTop: -6, marginLeft: -6},
+  handle: {
+    position: 'absolute',
+    width: 3,
+    height: 11,
+    backgroundColor: C.text,
+    borderRadius: 2,
+    left: 31,
+    top: 29,
+    transform: [{rotate: '-45deg'}],
+  },
   body: {flex: 1, flexDirection: 'row', marginTop: 20},
   cats: {width: 360, backgroundColor: C.panel, borderRadius: 16, padding: 8},
   cat: {height: CAT_H - 4, marginBottom: 4, borderRadius: 10, justifyContent: 'center', paddingHorizontal: 18},

@@ -16,11 +16,12 @@ interface BtnProps {
   textStyle?: StyleProp<TextStyle>;
 }
 
-/** Boton enfocable con el control remoto (resaltado al tener foco). */
-export function Btn(p: BtnProps) {
+/** Boton enfocable con el control remoto (resaltado al tener foco). El ref permite devolverle el foco. */
+export const Btn = React.forwardRef<any, BtnProps>(function Btn(p, ref) {
   const [focused, setFocused] = useState(false);
   return (
     <Pressable
+      ref={ref}
       onPress={p.disabled ? undefined : p.onPress}
       onFocus={() => {
         setFocused(true);
@@ -42,7 +43,7 @@ export function Btn(p: BtnProps) {
       </Text>
     </Pressable>
   );
-}
+});
 
 /** Campo de texto con borde resaltado al tener foco. */
 export function Field(props: TextInputProps & {big?: boolean}) {

@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View} from 'react-native';
 import {Btn} from '../components/ui';
 import {C} from '../lib/theme';
@@ -6,21 +6,24 @@ import {ApiError, Episode, Kind, SeriesInfo, Stream, seriesInfo} from '../lib/xt
 import {Session} from '../lib/session';
 
 interface Props {
+  active: boolean; // es la pantalla visible (el reproductor puede estar encima)
   series: Stream;
   onPlay: (queue: Stream[], index: number) => void;
 }
 
 const EP_H = 120;
 
-function EpisodeRow(p: {ep: Episode; fallbackImage: string; preferred: boolean; onPress: () => void}) {
+function EpisodeRow(p: {ep: Episode; fallbackImage: string; preferred: boolean; onPress: (ref: any) => void}) {
   const [f, setF] = useState(false);
+  const ref = useRef<any>(null);
   const img = p.ep.image || p.fallbackImage;
   const sub = [p.ep.duration, p.ep.plot].filter(x => x).join('  ·  ');
   return (
     <Pressable
+      ref={ref}
       onFocus={() => setF(true)}
       onBlur={() => setF(false)}
-      onPress={p.onPress}
+      onPress={() => p.onPress(ref.current)}
       hasTVPreferredFocus={p.preferred}
       style={[s.ep, f && s.focused]}>
       <View style={s.thumb}>{img ? <Image source={{uri: img}} style={s.fill} resizeMode="cover" /> : null}</View>
@@ -38,8 +41,24 @@ function EpisodeRow(p: {ep: Episode; fallbackImage: string; preferred: boolean; 
 
 const label = (e: Episode) => 'E' + e.number + (e.title ? '  ·  ' + e.title : '');
 
-export function SeriesScreen({series, onPlay}: Props) {
+export function SeriesScreen({active, series, onPlay}: Props) {
   const [info, setInfo] = useState<SeriesInfo | null>(null);
+  const lastPressed = useRef<any>(null);
+  const wasActive = useRef(active);
+
+  // al volver del reproductor: el cursor regresa al episodio que se abrio
+  useEffect(() => {
+    if (active && !wasActive.current && lastPressed.current) {
+      const t = setTimeout(() => {
+        try {
+          lastPressed.current && lastPressed.current.requestTVFocus();
+        } catch {}
+      }, 50);
+      wasActive.current = active;
+      return () => clearTimeout(t);
+    }
+    wasActive.current = active;
+  }, [active]);
   const [season, setSeason] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -63,7 +82,8 @@ export function SeriesScreen({series, onPlay}: Props) {
 
   const episodes = info && info.seasons[season] ? info.seasons[season].episodes : [];
 
-  const play = (index: number) => {
+  const play = (index: number, ref: any) => {
+    lastPressed.current = ref;
     const queue: Stream[] = episodes.map(e => ({
       id: e.id,
       name: `T${e.season} · ${label(e)}`,
@@ -118,7 +138,7 @@ export function SeriesScreen({series, onPlay}: Props) {
               data={episodes}
               keyExtractor={e => e.id}
               renderItem={({item, index}) => (
-                <EpisodeRow ep={item} fallbackImage={series.icon} preferred={index === 0} onPress={() => play(index)} />
+                <EpisodeRow ep={item} fallbackImage={series.icon} preferred={index === 0} onPress={ref => play(index, ref)} />
               )}
               getItemLayout={(_, i) => ({length: EP_H, offset: EP_H * i, index: i})}
             />
