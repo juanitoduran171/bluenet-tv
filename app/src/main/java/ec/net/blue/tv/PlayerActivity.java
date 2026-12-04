@@ -637,6 +637,9 @@ public class PlayerActivity extends Activity {
                         ViewGroup.LayoutParams.WRAP_CONTENT));
                 ImageView logo = new ImageView(PlayerActivity.this);
                 logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                logo.setBackground(Ui.rect(PlayerActivity.this, Ui.LOGO_BG, 8, 0, 0));
+                int lp = Ui.dp(PlayerActivity.this, 3);
+                logo.setPadding(lp, lp, lp, lp);
                 LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(
                         Ui.dp(PlayerActivity.this, 44), Ui.dp(PlayerActivity.this, 44));
                 ll.leftMargin = Ui.dp(PlayerActivity.this, 10);

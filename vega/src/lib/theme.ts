@@ -2,6 +2,7 @@
 export const C = {
   bg: '#0A1722',
   panel: '#132635',
+  logoBg: '#BFCAD3', // fondo de logos de canales: claro para que se vean los logos negros
   accent: '#0080B3',
   accentDark: '#005F85',
   accentLight: '#29B6F0',

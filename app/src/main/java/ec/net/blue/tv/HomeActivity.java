@@ -956,7 +956,7 @@ public class HomeActivity extends Activity {
                         Ui.transparent()));
                 icon = new ImageView(c);
                 icon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                icon.setBackground(Ui.rect(c, Ui.PANEL, 8, 0, 0));
+                icon.setBackground(Ui.rect(c, Ui.LOGO_BG, 8, 0, 0));
                 icon.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
                 row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(c, 56), Ui.dp(c, 56)));
                 name = new TextView(c);

@@ -21,6 +21,8 @@ import java.io.InputStream;
 final class Ui {
     static final int BG = 0xFF0A1722;
     static final int PANEL = 0xFF132635;
+    /** Fondo de los logos de canales: claro para que se vean los logos negros (y aun los blancos). */
+    static final int LOGO_BG = 0xFFBFCAD3;
     static final int ACCENT = 0xFF0080B3;
     static final int ACCENT_DARK = 0xFF005F85;
     static final int ACCENT_LIGHT = 0xFF29B6F0;

@@ -604,7 +604,7 @@ const s = StyleSheet.create({
   msgBtn: {paddingVertical: 20, paddingHorizontal: 30, backgroundColor: 'transparent'},
   msgText: {color: C.muted, fontSize: 24, textAlign: 'center'},
   row: {height: ROW_H - 6, marginBottom: 6, flexDirection: 'row', alignItems: 'center', borderRadius: 12, paddingHorizontal: 12},
-  rowIcon: {width: 72, height: 64, borderRadius: 8, backgroundColor: C.panel, padding: 4},
+  rowIcon: {width: 72, height: 64, borderRadius: 8, backgroundColor: C.logoBg, padding: 4},
   rowIconImg: {width: '100%', height: '100%'},
   rowText: {color: C.text, fontSize: 26, marginLeft: 20, flex: 1},
   card: {width: POSTER_W, height: POSTER_H, margin: 6, padding: 8, borderRadius: 12},
