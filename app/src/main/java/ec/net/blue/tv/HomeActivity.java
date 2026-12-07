@@ -340,7 +340,7 @@ public class HomeActivity extends Activity {
             }
         });
 
-        TextView lockBtn = Ui.button(c, "Control parental", false);
+        TextView lockBtn = Ui.button(c, "Cuenta", false);
         lockBtn.setTextSize(15);
         lockBtn.setPadding(Ui.dp(c, 14), Ui.dp(c, 8), Ui.dp(c, 14), Ui.dp(c, 8));
         LinearLayout.LayoutParams lkLp = new LinearLayout.LayoutParams(
@@ -350,7 +350,7 @@ public class HomeActivity extends Activity {
         lockBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Parental.showMenu(HomeActivity.this, new Runnable() {
+                Account.show(HomeActivity.this, new Runnable() {
                     @Override
                     public void run() {
                         onParentalChanged();

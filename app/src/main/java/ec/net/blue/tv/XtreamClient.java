@@ -86,6 +86,57 @@ public final class XtreamClient {
         public List<String> formats = new ArrayList<String>();
     }
 
+    /** Datos de la cuenta para la pantalla "Cuenta" (tal como los informa el panel). */
+    public static final class AccountInfo {
+        public String username = "";
+        public String status = "";     // Active, Disabled, Banned, Expired...
+        public long expTs;             // epoch en segundos, 0 = ilimitada / sin dato
+        public long createdTs;         // epoch en segundos, 0 = sin dato
+        public int activeCons = -1;    // -1 = sin dato
+        public int maxConnections;     // 0 = sin dato
+        public boolean trial;
+    }
+
+    /** Consulta el estado actual de la cuenta (sin accion: el panel devuelve user_info). */
+    public static AccountInfo accountInfo(String base, String user, String pass) throws ApiException {
+        String body;
+        try {
+            body = httpGet(base + "/player_api.php?username=" + enc(user) + "&password=" + enc(pass), 6000, 20000);
+        } catch (IOException e) {
+            throw new ApiException(ApiException.KIND_NETWORK, "No se pudo consultar la cuenta.");
+        }
+        JSONObject ui;
+        try {
+            ui = new JSONObject(body.trim()).optJSONObject("user_info");
+        } catch (JSONException e) {
+            ui = null;
+        }
+        if (ui == null) {
+            throw new ApiException(ApiException.KIND_RESPONSE, "Respuesta inesperada del servicio.");
+        }
+        AccountInfo a = new AccountInfo();
+        a.username = str(ui, "username");
+        a.status = str(ui, "status");
+        a.expTs = parseLongSafe(str(ui, "exp_date"));
+        a.createdTs = parseLongSafe(str(ui, "created_at"));
+        a.activeCons = parseIntSafe(str(ui, "active_cons"), -1);
+        a.maxConnections = parseIntSafe(str(ui, "max_connections"), 0);
+        String t = str(ui, "is_trial");
+        a.trial = t.equals("1") || t.equalsIgnoreCase("true");
+        if (ui.optInt("auth", 1) != 1 && a.status.length() == 0) {
+            a.status = "Disabled";
+        }
+        return a;
+    }
+
+    static long parseLongSafe(String s) {
+        try {
+            return s == null || s.length() == 0 ? 0 : Long.parseLong(s.trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** kind: KIND_NETWORK, KIND_CREDENTIALS, KIND_ACCOUNT, KIND_RESPONSE */
     public static final class ApiException extends Exception {
         public static final int KIND_NETWORK = 0;

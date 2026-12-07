@@ -226,6 +226,47 @@ export async function authenticate(
   throw new ApiError(ErrKind.NETWORK, `No se pudo conectar con el servidor (${lastErr}).`);
 }
 
+// ------------------------------------------------------------------ cuenta
+
+export interface AccountInfo {
+  username: string;
+  status: string; // Active, Disabled, Banned, Expired...
+  expTs: number; // epoch en segundos, 0 = ilimitada / sin dato
+  createdTs: number; // epoch en segundos, 0 = sin dato
+  activeCons: number; // -1 = sin dato
+  maxConnections: number; // 0 = sin dato
+  trial: boolean;
+}
+
+/** Estado actual de la cuenta (sin accion: el panel devuelve user_info). */
+export async function accountInfo(base: string, user: string, pass: string): Promise<AccountInfo> {
+  const body = await httpGet(`${base}/player_api.php?username=${enc(user)}&password=${enc(pass)}`, 10000);
+  let ui: any = null;
+  try {
+    const root = JSON.parse(body.trim());
+    ui = root && typeof root === 'object' ? root.user_info : null;
+  } catch {
+    ui = null;
+  }
+  if (!ui || typeof ui !== 'object') {
+    throw new ApiError(ErrKind.RESPONSE, 'Respuesta inesperada del servicio.');
+  }
+  const trial = str(ui, 'is_trial');
+  let status = str(ui, 'status');
+  if (!status && intOr(str(ui, 'auth'), 1) !== 1) {
+    status = 'Disabled';
+  }
+  return {
+    username: str(ui, 'username'),
+    status,
+    expTs: intOr(str(ui, 'exp_date'), 0),
+    createdTs: intOr(str(ui, 'created_at'), 0),
+    activeCons: intOr(str(ui, 'active_cons'), -1),
+    maxConnections: intOr(str(ui, 'max_connections'), 0),
+    trial: trial === '1' || trial.toLowerCase() === 'true',
+  };
+}
+
 // ------------------------------------------------------------------ catalogo
 
 function api(base: string, user: string, pass: string, action: string, categoryId?: string | null): string {
