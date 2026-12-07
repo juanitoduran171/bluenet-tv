@@ -56,7 +56,7 @@ class H(BaseHTTPRequestHandler):
         if (user, pw) != GOOD:
             return self.send(200, json.dumps({"user_info": {"auth": 0}}))
         if act is None:
-            return self.send(200, json.dumps({"user_info": {"auth": 1, "status": "Active", "exp_date": "1893456000",
+            return self.send(200, json.dumps({"user_info": {"username": user, "auth": 1, "status": "Active", "exp_date": "1893456000", "created_at": "1700000000", "is_trial": "0",
                     "max_connections": "1", "active_cons": "0", "allowed_output_formats": ["m3u8", "ts"]}, "server_info": {"url": "x"}}))
         if act == "get_live_categories": return self.send(200, json.dumps(LIVE_CATS))
         if act == "get_vod_categories": return self.send(200, json.dumps(VOD_CATS))

@@ -2,6 +2,7 @@ import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {Btn, Field} from '../components/ui';
 import {PinDialog, PinMode} from '../components/PinDialog';
+import {AccountDialog} from '../components/AccountDialog';
 import {APP_VERSION, C} from '../lib/theme';
 import {ApiError, Category, Kind, Stream, categories, streams} from '../lib/xtream';
 import {Session, logout, saveSession} from '../lib/session';
@@ -116,6 +117,7 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState<{text: string; action?: () => void; hint?: string} | null>(null);
   const [dialog, setDialog] = useState<{mode: PinMode; onDone: () => void} | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
   const [lockState, setLockState] = useState(Parental.unlocked); // fuerza repintado al bloquear/desbloquear
   const [net, setNet] = useState('');
   const [devMode, setDevMode] = useState(Session.devMode);
@@ -412,6 +414,10 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
         setDialog(null);
         return true;
       }
+      if (accountOpen) {
+        setAccountOpen(false);
+        return true;
+      }
       if (query || searchOpen) {
         setQuery('');
         setSearchOpen(false);
@@ -420,7 +426,7 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
       return false;
     });
     return () => sub.remove();
-  }, [active, query, searchOpen, dialog]);
+  }, [active, query, searchOpen, dialog, accountOpen]);
 
   if (dialog) {
     return (
@@ -432,6 +438,18 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
           d.onDone();
         }}
         onCancel={() => setDialog(null)}
+      />
+    );
+  }
+
+  if (accountOpen) {
+    return (
+      <AccountDialog
+        onParental={() => {
+          setAccountOpen(false);
+          onParentalButton();
+        }}
+        onClose={() => setAccountOpen(false)}
       />
     );
   }
@@ -471,7 +489,7 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
           <SearchButton active={!!query} onPress={() => setSearchOpen(true)} />
         )}
         <View style={s.spacer} />
-        <Btn small label="Control parental" onPress={onParentalButton} style={s.tab} />
+        <Btn small label="Cuenta" onPress={() => setAccountOpen(true)} style={s.tab} />
         <Btn
           small
           label="Salir"
