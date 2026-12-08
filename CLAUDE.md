@@ -41,8 +41,10 @@ menú y errores para soporte, modo técnico oculto (7 toques al logo).
   - `manifest.toml` necesita los `wants.service` del reproductor (media.*, audio.*, mediabuffer, mediatransform,
     kepler.media_resource_manager), `net_manager`/`net-info` y `[network-traffic-policy.cleartext]` para el HTTP del panel.
   - En el emulador las películas pueden fallar por códecs; probar en el Stick.
+  - Cortes de red: `PlayerScreen` vigila que avancen tiempo y cuadros de video (`getVideoPlaybackQuality`);
+    si se congela o queda solo audio, crea un reproductor nuevo y reconecta (1, 2, 4 s y luego cada 5 s).
   - El nombre de la red Wi-Fi no está disponible en Vega (permiso restringido): solo se muestra la señal.
-  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 3).
+  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 4).
 - Icono: logotipo sin el anillo blanco, sobre fondo azul `#016FA5` (Android y Vega).
 - El servidor real (catv.blue.net.ec) solo es accesible desde la red del usuario; probar con cuenta de prueba
   que él proporcione (no guardar credenciales en el repo).

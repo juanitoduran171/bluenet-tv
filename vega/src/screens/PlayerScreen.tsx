@@ -16,6 +16,11 @@ interface Props {
 
 const LIVE_TIMEOUT = 20000;
 const VOD_TIMEOUT = 40000;
+// Reconexion automatica tras un corte (la imagen se congela, queda solo audio o el reproductor da error)
+const STALL_LIVE = 7000; // sin avanzar el video este tiempo -> reconectar
+const STALL_VOD = 15000;
+const RECONNECT_TIMEOUT = 15000; // cada intento de reconexion
+const GIVE_UP_MSG = 45000; // tras este tiempo sin exito se muestra el aviso (pero se sigue reintentando)
 const ROW_H = 72;
 
 /** En Vega los canales en vivo se piden como MPEG-TS directo (modo URL, sin MSE). */
@@ -72,6 +77,7 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
   const [support, setSupport] = useState('');
   const [errDetail, setErrDetail] = useState('');
   const [pos, setPos] = useState({t: 0, d: 0});
+  const [reconnecting, setReconnecting] = useState(false);
 
   const player = useRef<VideoPlayer | null>(null);
   const surface = useRef<string | null>(null);
@@ -79,6 +85,12 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
   const gen = useRef(0);
   const timers = useRef<{load?: any; overlay?: any; panel?: any; zap?: any}>({});
   const started = useRef(false);
+  // vigilancia de cortes
+  const everPlayed = useRef(false); // este contenido ya llego a reproducirse (un fallo posterior = corte)
+  const pausedRef = useRef(false);
+  const resumeAt = useRef(0); // peliculas/series: segundo donde retomar tras reconectar
+  const watch = useRef({t: -1, frames: -1, tAt: 0, fAt: 0, framesWork: false});
+  const retry = useRef({n: 0, since: 0, timer: undefined as any});
 
   const current = queue[idx];
   const live = current.type === Kind.LIVE;
@@ -93,6 +105,10 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
   // ---- fallo: mensaje + datos de soporte (red, canal, cuenta, hora, version)
   const fail = useCallback(async (why: string) => {
     clearTimeout(timers.current.load);
+    if (everPlayed.current) {
+      reconnectLater(why); // ya estaba reproduciendo: es un corte, se reintenta solo
+      return;
+    }
     try {
       player.current && player.current.pause();
     } catch {}
@@ -107,19 +123,45 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
         d.getHours(),
       )}:${p2(d.getMinutes())}   ·   ${APP_VERSION}`,
     );
+    // reconnectLater solo usa refs y setters: no hace falta en las dependencias
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queue]);
 
   // ---- reproduccion
   const start = useCallback(
-    async (i: number) => {
+    async (i: number, reconnect = false) => {
       const g = ++gen.current;
+      if (!reconnect) {
+        // contenido nuevo o reintento manual: empieza de cero
+        everPlayed.current = false;
+        resumeAt.current = 0;
+        resetRetry();
+      }
       idxRef.current = i;
       setIdx(i);
-      setPhase('loading');
+      if (!reconnect || phaseRef.current !== 'error') {
+        setPhase('loading');
+      }
       setPaused(false);
+      pausedRef.current = false;
       setErrDetail('');
       clearTimeout(timers.current.load);
-      showOverlay();
+      if (!reconnect) {
+        showOverlay();
+      }
+      if (reconnect && player.current) {
+        // reproductor nuevo: un corte puede dejar la imagen congelada o solo el audio, y no se recupera solo
+        const old = player.current;
+        player.current = null;
+        try {
+          old.pause();
+        } catch {}
+        await old.deinitialize().catch(() => {});
+        await new Promise<void>(r => setTimeout(() => r(), 400)); // cuentas de 1 conexion: que se cierre la anterior
+        if (g !== gen.current) {
+          return;
+        }
+      }
       let p = player.current;
       if (!p) {
         p = new VideoPlayer();
@@ -143,42 +185,162 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
         fail('error al iniciar: ' + (e && e.message ? e.message : e));
         return;
       }
+      watch.current = {t: -1, frames: -1, tAt: Date.now(), fAt: Date.now(), framesWork: false};
       timers.current.load = setTimeout(
         () => {
           if (g === gen.current && !started.current) {
             fail('tiempo de espera agotado');
           }
         },
-        st.type === Kind.LIVE ? LIVE_TIMEOUT : VOD_TIMEOUT,
+        reconnect ? RECONNECT_TIMEOUT : st.type === Kind.LIVE ? LIVE_TIMEOUT : VOD_TIMEOUT,
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [queue, fail, showOverlay],
   );
 
+  // ---- reconexion automatica
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+
+  function resetRetry() {
+    clearTimeout(retry.current.timer);
+    retry.current = {n: 0, since: 0, timer: undefined};
+    setReconnecting(false);
+  }
+
+  function reconnectLater(why: string) {
+    const r = retry.current;
+    if (r.timer) {
+      return; // ya hay un reintento en camino
+    }
+    clearTimeout(timers.current.load);
+    started.current = false;
+    const now = Date.now();
+    if (!r.since) {
+      r.since = now;
+    }
+    r.n++;
+    setReconnecting(true);
+    setBuffering(false);
+    setErrDetail(why);
+    if (now - r.since > GIVE_UP_MSG && phaseRef.current !== 'error') {
+      showReconnectError(); // lleva rato sin volver: aviso con datos de soporte, pero sigue intentando
+    }
+    // 1 s, 2 s, 4 s y luego cada 5 s mientras dure el corte
+    const delay = Math.min(1000 * Math.pow(2, r.n - 1), 5000);
+    const g = gen.current;
+    r.timer = setTimeout(() => {
+      r.timer = undefined;
+      if (g === gen.current) {
+        start(idxRef.current, true);
+      }
+    }, delay);
+  }
+
+  const showReconnectError = async () => {
+    setPhase('error');
+    const net = await describeNetwork();
+    const st = queue[idxRef.current];
+    const d = new Date();
+    const p2 = (n: number) => (n < 10 ? '0' : '') + n;
+    setSupport(
+      `${net}\nCanal: ${st.name}   ·   Cuenta: ${Session.user}   ·   ${p2(d.getDate())}/${p2(d.getMonth() + 1)} ${p2(
+        d.getHours(),
+      )}:${p2(d.getMinutes())}   ·   ${APP_VERSION}`,
+    );
+  };
+
+  // Vigilante: si el video deja de avanzar (imagen congelada, solo audio o carga eterna), reconecta.
+  useEffect(() => {
+    const iv = setInterval(() => {
+      const p = player.current;
+      if (!p || !started.current || pausedRef.current || retry.current.timer) {
+        return;
+      }
+      const now = Date.now();
+      const w = watch.current;
+      let t = -1;
+      try {
+        t = p.currentTime;
+      } catch {}
+      if (t !== w.t) {
+        w.t = t;
+        w.tAt = now;
+      }
+      let frames = -1;
+      try {
+        const q: any = (p as any).getVideoPlaybackQuality();
+        frames = q && typeof q.totalVideoFrames === 'number' ? q.totalVideoFrames : -1;
+      } catch {}
+      if (frames > 0) {
+        w.framesWork = true;
+      }
+      if (frames !== w.frames) {
+        w.frames = frames;
+        w.fAt = now;
+      }
+      const limit = queue[idxRef.current].type === Kind.LIVE ? STALL_LIVE : STALL_VOD;
+      if (now - w.tAt > limit) {
+        reconnectLater('la imagen dejo de avanzar');
+      } else if (w.framesWork && now - w.fAt > limit) {
+        reconnectLater('solo audio: el video dejo de avanzar');
+      }
+    }, 1000);
+    return () => clearInterval(iv);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const attachListeners = (p: VideoPlayer) => {
     p.addEventListener('playing', (() => {
+      if (player.current !== p) {
+        return; // evento de un reproductor ya descartado
+      }
+      const first = !started.current;
       started.current = true;
+      everPlayed.current = true;
       clearTimeout(timers.current.load);
       setPhase('playing');
       setBuffering(false);
+      setReconnecting(false);
+      resetRetry();
+      watch.current = {t: -1, frames: -1, tAt: Date.now(), fAt: Date.now(), framesWork: watch.current.framesWork};
+      if (first && resumeAt.current > 0) {
+        // pelicula/serie tras reconectar: vuelve al punto donde se corto
+        const at = resumeAt.current;
+        try {
+          p.currentTime = at;
+        } catch {}
+      }
       const st = queue[idxRef.current];
       if (st.type === Kind.LIVE) {
         saveLastChannel(st.id, category);
       }
     }) as any);
-    p.addEventListener('waiting', (() => setBuffering(true)) as any);
+    p.addEventListener('waiting', (() => player.current === p && setBuffering(true)) as any);
     p.addEventListener('timeupdate', (() => {
+      if (player.current !== p) {
+        return;
+      }
       setPos({t: p.currentTime, d: p.duration});
+      if (queue[idxRef.current].type !== Kind.LIVE && p.currentTime > 1) {
+        resumeAt.current = p.currentTime;
+      }
     }) as any);
     p.addEventListener('error', (() => {
+      if (player.current !== p) {
+        return;
+      }
       const code = p.error ? (p.error as any).code : '?';
       fail('error del reproductor ' + code);
     }) as any);
     p.addEventListener('ended', (() => {
+      if (player.current !== p) {
+        return;
+      }
       const st = queue[idxRef.current];
       if (st.type === Kind.LIVE) {
-        start(idxRef.current); // un canal en vivo no deberia terminar: reconecta
+        reconnectLater('el canal se corto'); // un canal en vivo no deberia terminar: reconecta
       } else if (st.type === Kind.EPISODE && idxRef.current + 1 < queue.length) {
         start(idxRef.current + 1); // serie: siguiente episodio
       } else {
@@ -196,6 +358,7 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
       clearTimeout(t.overlay);
       clearTimeout(t.panel);
       clearTimeout(t.zap);
+      clearTimeout(retry.current.timer);
       const p = player.current;
       player.current = null;
       if (p) {
@@ -215,6 +378,9 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
       return;
     }
     gen.current++;
+    resetRetry();
+    everPlayed.current = false;
+    started.current = false;
     try {
       player.current && player.current.pause();
     } catch {}
@@ -278,9 +444,12 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
       if (p.paused) {
         p.play();
         setPaused(false);
+        pausedRef.current = false;
+        watch.current.tAt = watch.current.fAt = Date.now();
       } else {
         p.pause();
         setPaused(true);
+        pausedRef.current = true;
       }
       showOverlay();
     } else if (t === 'left' || t === 'right' || t === 'skip_backward' || t === 'skip_forward') {
@@ -328,10 +497,14 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
         }}
       />
 
-      {(phase === 'loading' || buffering) && phase !== 'error' ? (
+      {(phase === 'loading' || buffering || reconnecting) && phase !== 'error' ? (
         <View style={s.centerAbs}>
           <ActivityIndicator color={C.accentLight} size="large" />
-          {phase === 'loading' ? <Text style={s.status}>Cargando…</Text> : null}
+          {reconnecting ? (
+            <Text style={s.status}>Reconectando…</Text>
+          ) : phase === 'loading' ? (
+            <Text style={s.status}>Cargando…</Text>
+          ) : null}
         </View>
       ) : null}
 
@@ -341,6 +514,7 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
             <Text style={s.errHead}>
               {live ? 'No pudimos reproducir este canal en este momento.' : 'No pudimos reproducir este contenido en este momento.'}
             </Text>
+            {reconnecting ? <Text style={s.errSmall}>Seguimos intentando reconectar…</Text> : null}
             {Session.devMode && errDetail ? <Text style={s.errSmall}>Detalle: {errDetail}</Text> : null}
             <Text style={s.errKeys}>{keys}</Text>
             <Text style={s.errSmall}>{support}</Text>
