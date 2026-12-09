@@ -5,7 +5,7 @@ import {HomeScreen} from './screens/HomeScreen';
 import {SeriesScreen} from './screens/SeriesScreen';
 import {MovieScreen} from './screens/MovieScreen';
 import {PlayerScreen} from './screens/PlayerScreen';
-import {Stream} from './lib/xtream';
+import {Kind, Stream} from './lib/xtream';
 import {loadSession} from './lib/session';
 import {Parental} from './lib/parental';
 import {C} from './lib/theme';
@@ -38,10 +38,20 @@ export const App = () => {
       setStack([make({name: 'login'})]);
       setReady(true);
     });
-    // Al pasar a segundo plano se vuelve a bloquear el control parental.
+    // Al pasar a segundo plano (p. ej. se apago el televisor y el Fire TV se suspendio):
+    // se vuelve a bloquear el control parental y, si se estaba viendo un canal en vivo,
+    // se sale al menu para no dejar la transmision abierta.
     const sub = AppState.addEventListener('change', st => {
+      console.info('[bluenet] estado de la app: ' + st);
       if (st !== 'active') {
         Parental.unlocked = false;
+        setStack(s => {
+          const top = s[s.length - 1];
+          if (s.length > 1 && top.name === 'player' && top.queue[top.index] && top.queue[top.index].type === Kind.LIVE) {
+            return s.slice(0, -1);
+          }
+          return s;
+        });
       }
     });
     return () => sub.remove();

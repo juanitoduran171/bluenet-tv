@@ -85,6 +85,45 @@ public class PlayerActivity extends Activity {
     private int generation;        // invalida callbacks de un play() anterior
 
     private final Handler h = new Handler(Looper.getMainLooper());
+
+    // Televisor apagado sin que el equipo se suspenda: tras horas sin tocar el control en vivo se pregunta
+    private static final long IDLE_ASK_MS = 4L * 60 * 60 * 1000;
+    private static final long IDLE_EXIT_MS = 60 * 1000;
+    private long lastKey = System.currentTimeMillis();
+    private android.app.AlertDialog stillDialog;
+    private final Runnable idleCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (live && stillDialog == null && System.currentTimeMillis() - lastKey > IDLE_ASK_MS) {
+                askStillWatching();
+            }
+            h.postDelayed(this, 30000);
+        }
+    };
+    private final Runnable idleExit = new Runnable() {
+        @Override
+        public void run() {
+            finish(); // nadie respondio: vuelve al menu y corta la transmision
+        }
+    };
+
+    private void askStillWatching() {
+        stillDialog = new android.app.AlertDialog.Builder(this, android.app.AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("¿Sigues viendo?")
+                .setMessage("Si no presionas ningún botón, volveremos al menú en 1 minuto.")
+                .setPositiveButton("Seguir viendo", null)
+                .setOnDismissListener(new android.content.DialogInterface.OnDismissListener() {
+                    @Override
+                    public void onDismiss(android.content.DialogInterface d) {
+                        h.removeCallbacks(idleExit);
+                        stillDialog = null;
+                        lastKey = System.currentTimeMillis();
+                    }
+                })
+                .create();
+        stillDialog.show();
+        h.postDelayed(idleExit, IDLE_EXIT_MS);
+    }
     private final Runnable hideOverlay = new Runnable() {
         @Override
         public void run() {
@@ -219,6 +258,7 @@ public class PlayerActivity extends Activity {
         buildUi();
         buildPlayer();
         play();
+        h.postDelayed(idleCheck, 30000);
     }
 
     private void buildPlayer() {
@@ -584,6 +624,7 @@ public class PlayerActivity extends Activity {
 
     @Override
     public boolean dispatchKeyEvent(KeyEvent ev) {
+        lastKey = System.currentTimeMillis();
         if (panelVisible() && ev.getAction() == KeyEvent.ACTION_DOWN) {
             h.removeCallbacks(hidePanel); // mientras se usa la lista no se cierra sola
             h.postDelayed(hidePanel, 10000);
@@ -887,6 +928,11 @@ public class PlayerActivity extends Activity {
     protected void onStop() {
         super.onStop();
         h.removeCallbacksAndMessages(null);
+        if (stillDialog != null) {
+            stillDialog.setOnDismissListener(null);
+            stillDialog.dismiss();
+            stillDialog = null;
+        }
         if (player != null) {
             player.removeListener(listener);
             player.release();

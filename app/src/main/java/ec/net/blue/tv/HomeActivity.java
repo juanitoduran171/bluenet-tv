@@ -57,6 +57,7 @@ public class HomeActivity extends Activity {
     private TextView modeBtn;
     private ListView catList;
     private ListView chanList;
+    private LinearLayout topBar;    // barra superior: ATRAS lleva aqui antes de salir de la app
     private GridView vodGrid;
     private TextView message;
     private ProgressBar progress;
@@ -213,6 +214,7 @@ public class HomeActivity extends Activity {
 
         // ---- barra superior
         LinearLayout top = new LinearLayout(c);
+        topBar = top;
         top.setOrientation(LinearLayout.HORIZONTAL);
         top.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(top, new LinearLayout.LayoutParams(
@@ -402,6 +404,11 @@ public class HomeActivity extends Activity {
                 if (position == loadedCat) {
                     return;
                 }
+                if (position < cats.size() && (streamCache.containsKey(kindKey() + ALL.id)
+                        || streamCache.containsKey(kindKey() + cats.get(position).id))) {
+                    loadStreams(position); // ya esta en memoria: al instante
+                    return;
+                }
                 pendingSelect = new Runnable() {
                     @Override
                     public void run() {
@@ -521,6 +528,54 @@ public class HomeActivity extends Activity {
         catList.setNextFocusRightId(chanList.getId());
         chanList.setNextFocusLeftId(catList.getId());
         vodGrid.setNextFocusLeftId(catList.getId());
+
+        // Al volver a las categorias, el cursor va a la categoria elegida (no a la que esta a la altura del canal).
+        catList.setOnFocusChangeListener(new View.OnFocusChangeListener() {
+            @Override
+            public void onFocusChange(View v, boolean hasFocus) {
+                if (hasFocus && loadedCat >= 0 && loadedCat < catAdapter.getCount()) {
+                    catList.post(new Runnable() {
+                        @Override
+                        public void run() {
+                            if (catList.hasFocus() && catList.getSelectedItemPosition() != loadedCat) {
+                                catList.setSelection(loadedCat);
+                            }
+                        }
+                    });
+                }
+            }
+        });
+        // DERECHA desde las categorias: siempre al contenido (nunca a la barra de arriba).
+        catList.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent e) {
+                if (keyCode != KeyEvent.KEYCODE_DPAD_RIGHT || e.getAction() != KeyEvent.ACTION_DOWN) {
+                    return false;
+                }
+                View target = chanList.getVisibility() == View.VISIBLE ? chanList
+                        : vodGrid.getVisibility() == View.VISIBLE ? vodGrid
+                        : message.getVisibility() == View.VISIBLE && message.isFocusable() ? message : null;
+                if (target != null) {
+                    target.requestFocus();
+                }
+                return true; // sin contenido, el cursor se queda en la categoria
+            }
+        });
+        // ARRIBA desde el primer canal / la primera fila: no sube a la barra (se llega desde las categorias o con ATRAS).
+        chanList.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent e) {
+                return keyCode == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN
+                        && chanList.getSelectedItemPosition() <= 0;
+            }
+        });
+        vodGrid.setOnKeyListener(new View.OnKeyListener() {
+            @Override
+            public boolean onKey(View v, int keyCode, KeyEvent e) {
+                return keyCode == KeyEvent.KEYCODE_DPAD_UP && e.getAction() == KeyEvent.ACTION_DOWN
+                        && vodGrid.getSelectedItemPosition() < Math.max(1, vodGrid.getNumColumns());
+            }
+        });
 
         setContentView(root);
     }
@@ -708,6 +763,20 @@ public class HomeActivity extends Activity {
         final String catId = ALL.id.equals(cat.id) ? null : cat.id;
         final String key = kindKey() + cat.id;
         List<Stream> cached = streamCache.get(key);
+        // La lista "Todos" ya trae todo el catalogo: cada categoria sale de ahi al instante, sin pedirla al servidor.
+        List<Stream> all = streamCache.get(kindKey() + ALL.id);
+        if (cached == null && all != null && catId != null) {
+            List<Stream> sub = new ArrayList<Stream>();
+            for (Stream s : all) {
+                if (cat.id.equals(s.categoryId)) {
+                    sub.add(s);
+                }
+            }
+            if (!sub.isEmpty()) { // si el panel no informa la categoria en la lista completa, se pide aparte
+                streamCache.put(key, sub);
+                cached = sub;
+            }
+        }
         final int my = ++token;
         if (cached != null) {
             showStreams(cached);
@@ -867,7 +936,26 @@ public class HomeActivity extends Activity {
             hideKeyboard();
             return;
         }
+        // Primero sube a la barra de arriba (pestana actual); otro ATRAS ya sale de la app.
+        View f = getCurrentFocus();
+        if (f != null && !isInside(f, topBar)) {
+            TextView tab = kind == XtreamClient.TYPE_LIVE ? tabLive
+                    : kind == XtreamClient.TYPE_VOD ? tabVod : tabSeries;
+            if (tab.requestFocus()) {
+                return;
+            }
+        }
         super.onBackPressed();
+    }
+
+    private static boolean isInside(View v, View parent) {
+        while (v != null) {
+            if (v == parent) {
+                return true;
+            }
+            v = v.getParent() instanceof View ? (View) v.getParent() : null;
+        }
+        return false;
     }
 
     // ------------------------------------------------------------------ adaptadores
