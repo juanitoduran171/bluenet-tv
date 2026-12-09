@@ -2,9 +2,9 @@ schema-version = 1
 
 [package]
 title = "BLUEnet TV"
-version = "2.10.0"
+version = "2.11.0"
 # Subir en cada envio a la Appstore.
-build-number = 10
+build-number = 11
 id = "ec.net.blue.tv"
 icon = "@image/app_icon.png"
 

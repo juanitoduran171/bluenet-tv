@@ -7,7 +7,7 @@ en la UI normal. Todo el texto de la app está en español.
 ## Estructura
 - `app/` — **Android TV / teléfonos** (Java, sin Kotlin, UI construida en código, sin XML de layouts).
   - Reproductor: ExoPlayer (Media3 1.11.1) + `org.jellyfin.media3:media3-ffmpeg-decoder` (audio AC3/MP2/DTS).
-  - Servidor fijo en `Config.SERVER`. Versión actual 2.10 (versionCode 13).
+  - Servidor fijo en `Config.SERVER`. Versión actual 2.11 (versionCode 14).
   - Firma: `app/bluenet.keystore`, alias `bluenet`, clave `bluenet2026`. Usar SIEMPRE esta llave.
 - `vega/` — **Vega OS / Fire TV** (React Native 0.83, SDK Vega 2.0.x, `manifest.toml` con min/target OS 2.0).
   - Reproductor W3C (`@amazon-devices/react-native-w3cmedia`), en vivo como MPEG-TS directo (`.ts`).
@@ -47,12 +47,14 @@ aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
   - En el emulador las películas pueden fallar por códecs; probar en el Stick.
   - Cortes de red: `PlayerScreen` vigila que avancen tiempo y cuadros de video (`getVideoPlaybackQuality`);
     si se congela o queda solo audio, crea un reproductor nuevo y reconecta (1, 2, 4 s y luego cada 5 s).
+  - DERECHA desde una categoría: Vega a veces ignora `nextFocusRight` y el cursor se queda en la categoría;
+    `HomeScreen` lo detecta (200 ms después sigue fuera del contenido) y lleva el foco con `requestTVFocus`.
   - Resaltado en listas (FlatList): Vega a veces aplica un cambio de fondo a la fila equivocada al desplazarse;
     el resaltado va en una vista con `key` según el foco (se recrea en vez de recolorearse).
   - Capturas y teclas para probar sin tocar el control: `vega exec vda shell "inputd-cli button_press KEY_DOWN"`,
     `vega exec vda shell "gwsi-tool-screenshooter2 /tmp/shot.png"` y `vega device copy-from --source /tmp/shot.png --destination .`
   - El nombre de la red Wi-Fi no está disponible en Vega (permiso restringido): solo se muestra la señal.
-  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 10).
+  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 11).
 - Icono: logotipo sin el anillo blanco, sobre fondo azul `#016FA5` (Android y Vega).
 - El servidor real (catv.blue.net.ec) solo es accesible desde la red del usuario; probar con cuenta de prueba
   que él proporcione (no guardar credenciales en el repo).
