@@ -3,7 +3,7 @@
  * Port de XtreamClient.java (version Android). Sin dependencias de React Native: se prueba en Node.
  */
 
-export const USER_AGENT = 'BLUEnetTV/2.10 (Vega)';
+export const USER_AGENT = 'BLUEnetTV/2.11 (Vega)';
 
 export enum Kind {
   LIVE = 0,

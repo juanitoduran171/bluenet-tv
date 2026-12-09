@@ -447,20 +447,22 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
     }
   }, [loading, shown, message]);
 
-  // Respaldo: si con DERECHA desde una categoria el cursor igual se escapa a la barra de arriba, se lo baja al contenido.
+  // Respaldo: si con DERECHA desde una categoria el cursor no llega al contenido (se queda en la categoria o
+  // se escapa a la barra de arriba), se lo lleva al contenido desde aqui.
   useTVEventHandler(evt => {
     if (!active || !evt || evt.eventKeyAction === 1 || evt.eventType !== 'right' || area.current !== 'cats') {
       return;
     }
     setTimeout(() => {
-      if (area.current !== 'top') {
-        return;
+      if (area.current === 'content') {
+        return; // el sistema ya movio el cursor al contenido
       }
-      const target = contentTarget.current || catTarget.current;
+      // el cursor se quedo en la categoria (Vega a veces ignora el destino) o se escapo a la barra
+      const target = contentTarget.current || (area.current === 'top' ? catTarget.current : null);
       try {
         target && target.requestTVFocus();
       } catch {}
-    }, 120);
+    }, 200);
   });
 
   // ---- acciones
