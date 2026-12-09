@@ -1,5 +1,6 @@
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {ActivityIndicator, BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View} from 'react-native';
+import {ActivityIndicator, BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, findNodeHandle} from 'react-native';
+import {TVFocusGuideView, useTVEventHandler} from '@amazon-devices/react-native-kepler';
 import {Btn, Field} from '../components/ui';
 import {PinDialog, PinMode} from '../components/PinDialog';
 import {AccountDialog} from '../components/AccountDialog';
@@ -27,22 +28,38 @@ interface Props {
 
 // ------------------------------------------------------------------ elementos de lista
 
-function CatItem(p: {cat: Category; current: boolean; onFocus: () => void; onPress: () => void; preferred: boolean}) {
-  const [f, setF] = useState(false);
+function CatItem(p: {
+  cat: Category;
+  current: boolean;
+  focused: boolean; // lo decide la pantalla: asi nunca quedan dos categorias resaltadas
+  onFocus: (ref: any) => void;
+  onBlur: () => void;
+  onPress: () => void;
+  preferred: boolean;
+  rightTag: number | null; // a donde va el cursor con DERECHA (el canal); null = se queda aqui
+}) {
+  const f = p.focused;
+  const ref = useRef<any>(null);
+  // DERECHA: al canal (destino fijo, para no "buscar" el elemento mas cercano, que a veces era la barra)
+  const self = ref.current ? findNodeHandle(ref.current) : null;
+  const right = p.rightTag || self || undefined;
   const label = isAdult(p.cat.name) ? (Parental.unlocked ? '🔓 ' : '🔒 ') + p.cat.name : p.cat.name;
   return (
     <Pressable
-      onFocus={() => {
-        setF(true);
-        p.onFocus();
-      }}
-      onBlur={() => setF(false)}
+      ref={ref}
+      {...({nextFocusRight: right} as any)}
+      onFocus={() => p.onFocus(ref.current)}
+      onBlur={p.onBlur}
       onPress={p.onPress}
       hasTVPreferredFocus={p.preferred}
-      style={[s.cat, f && s.itemFocused]}>
-      <Text numberOfLines={1} style={[s.catText, p.current && !f && s.catCurrent]}>
-        {label}
-      </Text>
+      style={s.catWrap}>
+      {/* El resaltado va en una vista con key: al cambiar se crea una nueva en vez de recolorear la anterior
+          (Vega a veces aplica el cambio de color a la fila equivocada mientras la lista se desplaza). */}
+      <View key={f ? 'on' : 'off'} style={[s.cat, f ? s.itemFocused : s.itemIdle]}>
+        <Text numberOfLines={1} style={[s.catText, p.current && !f && s.catCurrent]}>
+          {label}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -50,16 +67,25 @@ function CatItem(p: {cat: Category; current: boolean; onFocus: () => void; onPre
 /** Al pulsar un elemento se pasa su referencia, para devolverle el foco al volver a esta pantalla. */
 type PressWithRef = (ref: any) => void;
 
-function ChannelRow(p: {item: Stream; onPress: PressWithRef}) {
+function ChannelRow(p: {item: Stream; onPress: PressWithRef; onFocus: (ref: any) => void; onFirst?: (ref: any) => void}) {
   const [f, setF] = useState(false);
   const ref = useRef<any>(null);
+  const onFirst = p.onFirst;
+  useEffect(() => {
+    onFirst && onFirst(ref.current); // primer elemento: destino de DERECHA desde las categorias
+  }, [onFirst]);
   return (
     <Pressable
       ref={ref}
-      onFocus={() => setF(true)}
+      onFocus={() => {
+        setF(true);
+        p.onFocus(ref.current);
+      }}
       onBlur={() => setF(false)}
       onPress={() => p.onPress(ref.current)}
-      style={[s.row, f && s.itemFocused]}>
+      style={s.row}>
+      {/* fondo de resaltado aparte y con key (ver CatItem): se crea de nuevo en cada cambio */}
+      <View key={f ? 'on' : 'off'} style={[s.hl, s.hlRow, f ? s.itemFocused : s.itemIdle]} />
       <View style={s.rowIcon}>
         {p.item.icon ? <Image source={{uri: p.item.icon}} style={s.rowIconImg} resizeMode="contain" /> : null}
       </View>
@@ -70,16 +96,24 @@ function ChannelRow(p: {item: Stream; onPress: PressWithRef}) {
   );
 }
 
-function PosterCard(p: {item: Stream; onPress: PressWithRef}) {
+function PosterCard(p: {item: Stream; onPress: PressWithRef; onFocus: (ref: any) => void; onFirst?: (ref: any) => void}) {
   const [f, setF] = useState(false);
   const ref = useRef<any>(null);
+  const onFirst = p.onFirst;
+  useEffect(() => {
+    onFirst && onFirst(ref.current); // primer elemento: destino de DERECHA desde las categorias
+  }, [onFirst]);
   return (
     <Pressable
       ref={ref}
-      onFocus={() => setF(true)}
+      onFocus={() => {
+        setF(true);
+        p.onFocus(ref.current);
+      }}
       onBlur={() => setF(false)}
       onPress={() => p.onPress(ref.current)}
-      style={[s.card, f && s.itemFocused]}>
+      style={s.card}>
+      <View key={f ? 'on' : 'off'} style={[s.hl, s.hlCard, f ? s.itemFocused : s.itemIdle]} />
       <View style={s.poster}>
         {p.item.icon ? <Image source={{uri: p.item.icon}} style={s.posterImg} resizeMode="cover" /> : null}
       </View>
@@ -91,11 +125,14 @@ function PosterCard(p: {item: Stream; onPress: PressWithRef}) {
 }
 
 /** Boton con una lupa: la busqueda solo se abre al pulsarlo (pasar por encima no despliega el teclado). */
-function SearchButton(p: {onPress: () => void; active: boolean}) {
+function SearchButton(p: {onPress: () => void; active: boolean; onFocus: () => void}) {
   const [f, setF] = useState(false);
   return (
     <Pressable
-      onFocus={() => setF(true)}
+      onFocus={() => {
+        setF(true);
+        p.onFocus();
+      }}
       onBlur={() => setF(false)}
       onPress={p.onPress}
       style={[s.searchBtn, p.active && s.searchBtnActive, f && s.searchBtnFocused]}>
@@ -124,6 +161,50 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
   // columnas de la cuadricula segun el ancho real disponible (no todas las pantallas miden igual)
   const [cols, setCols] = useState(4);
   const lastPressed = useRef<any>(null);
+  // zona con el cursor: ATRAS lleva primero a la barra de arriba y, desde ahi, sale de la app
+  const area = useRef<'top' | 'cats' | 'content'>('cats');
+  const [focusedCat, setFocusedCat] = useState(-1); // categoria resaltada (una sola)
+  const tabRefs = useRef<any[]>([]);
+  const onTop = () => {
+    area.current = 'top';
+    setFocusedCat(-1);
+  };
+  // destino de DERECHA: el ultimo canal/pelicula con foco en esta categoria o, si no, el primero
+  const contentTarget = useRef<any>(null);
+  const catTarget = useRef<any>(null); // categoria con foco (para volver si el cursor se escapa)
+  const [rightTag, setRightTag] = useState<number | null>(null);
+  const setTarget = (r: any) => {
+    contentTarget.current = r;
+    const tag = r ? findNodeHandle(r) : null;
+    setRightTag(prev => (prev === tag ? prev : tag));
+  };
+  const onCats = (r?: any) => {
+    area.current = 'cats';
+    if (r) {
+      catTarget.current = r;
+    }
+  };
+  const onContent = (r?: any) => {
+    area.current = 'content';
+    setFocusedCat(-1);
+    if (r) {
+      setTarget(r);
+    }
+  };
+  const listChanged = useRef(false); // la lista se acaba de reemplazar (otra categoria)
+  const onFirstItem = useCallback((r: any) => {
+    setTarget(r);
+    if (listChanged.current) {
+      listChanged.current = false;
+      // si el cursor estaba en la lista anterior, se habria quedado sin lugar: va al primero de la nueva
+      if (area.current === 'content') {
+        try {
+          r && r.requestTVFocus();
+        } catch {}
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const wasActive = useRef(active);
 
   const catCache = useRef(new Map<string, Category[]>());
@@ -223,8 +304,20 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
         });
         return;
       }
-      const key = (k === Kind.LIVE ? 'L' : k === Kind.SERIES ? 'S' : 'V') + cat.id;
-      const cached = streamCache.current.get(key);
+      const prefix = k === Kind.LIVE ? 'L' : k === Kind.SERIES ? 'S' : 'V';
+      const key = prefix + cat.id;
+      let cached = streamCache.current.get(key);
+      // La lista "Todos" ya trae todo el catalogo: cada categoria sale de ahi al instante, sin pedirla al servidor
+      // (asi el contenido ya esta listo cuando se pulsa DERECHA).
+      const all = streamCache.current.get(prefix + ALL.id);
+      if (!cached && all && cat.id !== ALL.id) {
+        cached = all.filter(st => st.categoryId === cat.id);
+        if (cached.length > 0) {
+          streamCache.current.set(key, cached);
+        } else {
+          cached = undefined; // por si el panel no informa la categoria en la lista completa
+        }
+      }
       if (cached) {
         setMessage(null);
         setItems(cached);
@@ -340,15 +433,52 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [items, query, cats, lockState]);
 
+  useEffect(() => {
+    listChanged.current = true;
+    const t = setTimeout(() => (listChanged.current = false), 600);
+    return () => clearTimeout(t);
+  }, [shown]);
+
+  // sin contenido enfocable, DERECHA no lleva a ningun lado (el cursor se queda en la categoria)
+  useEffect(() => {
+    if (loading || (shown.length === 0 && !(message && message.action))) {
+      contentTarget.current = null;
+      setRightTag(null);
+    }
+  }, [loading, shown, message]);
+
+  // Respaldo: si con DERECHA desde una categoria el cursor igual se escapa a la barra de arriba, se lo baja al contenido.
+  useTVEventHandler(evt => {
+    if (!active || !evt || evt.eventKeyAction === 1 || evt.eventType !== 'right' || area.current !== 'cats') {
+      return;
+    }
+    setTimeout(() => {
+      if (area.current !== 'top') {
+        return;
+      }
+      const target = contentTarget.current || catTarget.current;
+      try {
+        target && target.requestTVFocus();
+      } catch {}
+    }, 120);
+  });
+
   // ---- acciones
-  const onCatFocus = (idx: number) => {
+  const onCatFocus = (idx: number, r?: any) => {
+    onCats(r);
+    setFocusedCat(idx);
     if (pending.current) {
       clearTimeout(pending.current);
     }
     if (idx === loadedCat) {
       return;
     }
-    // al recorrer las categorias con el control cargamos con un pequeno retraso
+    const prefix = kind === Kind.LIVE ? 'L' : kind === Kind.SERIES ? 'S' : 'V';
+    if (streamCache.current.has(prefix + ALL.id) || streamCache.current.has(prefix + cats[idx].id)) {
+      loadStreams(cats, idx, kind); // ya esta en memoria: al instante
+      return;
+    }
+    // todavia hay que pedirla al servidor: con un pequeno retraso al recorrer las categorias
     pending.current = setTimeout(() => loadStreams(cats, idx, kind), 350);
   };
 
@@ -423,10 +553,19 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
         setSearchOpen(false);
         return true;
       }
+      if (area.current !== 'top') {
+        // primero sube a la barra de arriba (pestaña actual); otro ATRAS ya sale de la app
+        const i = kind === Kind.LIVE ? 0 : kind === Kind.VOD ? 1 : 2;
+        try {
+          tabRefs.current[i] && tabRefs.current[i].requestTVFocus();
+          area.current = 'top';
+          return true;
+        } catch {}
+      }
       return false;
     });
     return () => sub.remove();
-  }, [active, query, searchOpen, dialog, accountOpen]);
+  }, [active, query, searchOpen, dialog, accountOpen, kind]);
 
   if (dialog) {
     return (
@@ -464,12 +603,33 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
     <View style={s.root}>
       {/* ---- barra superior */}
       <View style={s.top}>
-        <Pressable onPress={onLogoPress} style={s.logoBtn}>
+        <Pressable onPress={onLogoPress} onFocus={onTop} style={s.logoBtn}>
           <Image source={require('../assets/logo.png')} style={s.logo} resizeMode="contain" />
         </Pressable>
-        <Btn label="TV en vivo" selected={kind === Kind.LIVE} onPress={() => switchKind(Kind.LIVE)} style={s.tab} />
-        <Btn label="Películas" selected={kind === Kind.VOD} onPress={() => switchKind(Kind.VOD)} style={s.tab} />
-        <Btn label="Series" selected={kind === Kind.SERIES} onPress={() => switchKind(Kind.SERIES)} style={s.tab} />
+        <Btn
+          ref={r => (tabRefs.current[0] = r)}
+          label="TV en vivo"
+          selected={kind === Kind.LIVE}
+          onFocus={onTop}
+          onPress={() => switchKind(Kind.LIVE)}
+          style={s.tab}
+        />
+        <Btn
+          ref={r => (tabRefs.current[1] = r)}
+          label="Películas"
+          selected={kind === Kind.VOD}
+          onFocus={onTop}
+          onPress={() => switchKind(Kind.VOD)}
+          style={s.tab}
+        />
+        <Btn
+          ref={r => (tabRefs.current[2] = r)}
+          label="Series"
+          selected={kind === Kind.SERIES}
+          onFocus={onTop}
+          onPress={() => switchKind(Kind.SERIES)}
+          style={s.tab}
+        />
         {searchOpen ? (
           <Field
             autoFocus
@@ -477,6 +637,7 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
             onChangeText={setQuery}
             placeholder="Buscar"
             returnKeyType="search"
+            onFocus={onTop}
             onBlur={() => {
               // si se sale sin escribir nada, vuelve a quedar solo la lupa
               if (!query.trim()) {
@@ -486,13 +647,14 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
             style={s.search}
           />
         ) : (
-          <SearchButton active={!!query} onPress={() => setSearchOpen(true)} />
+          <SearchButton active={!!query} onFocus={onTop} onPress={() => setSearchOpen(true)} />
         )}
         <View style={s.spacer} />
-        <Btn small label="Cuenta" onPress={() => setAccountOpen(true)} style={s.tab} />
+        <Btn small label="Cuenta" onFocus={onTop} onPress={() => setAccountOpen(true)} style={s.tab} />
         <Btn
           small
           label="Salir"
+          onFocus={onTop}
           style={s.tab}
           onPress={async () => {
             await logout();
@@ -503,7 +665,8 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
 
       {/* ---- cuerpo */}
       <View style={s.body}>
-        <View style={s.cats}>
+        {/* autoFocus: al volver a las categorias el cursor va a la ultima elegida, no a la de al lado */}
+        <TVFocusGuideView autoFocus style={s.cats}>
           <FlatList
             data={cats}
             keyExtractor={(c, i) => kindKey + c.id + ':' + i}
@@ -512,15 +675,22 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
                 cat={item}
                 current={index === loadedCat}
                 preferred={preferredCat && index === 0}
-                onFocus={() => onCatFocus(index)}
+                focused={index === focusedCat}
+                onFocus={r => onCatFocus(index, r)}
+                onBlur={() => setFocusedCat(f => (f === index ? -1 : f))}
+                rightTag={rightTag}
                 onPress={() => onCatPress(index)}
               />
             )}
             getItemLayout={(_, i) => ({length: CAT_H, offset: CAT_H * i, index: i})}
-            extraData={[loadedCat, lockState]}
+            extraData={[loadedCat, lockState, rightTag, focusedCat]}
           />
-        </View>
-        <View
+        </TVFocusGuideView>
+        {/* toda el area de contenido recibe el foco hacia la derecha (aunque la lista sea corta) y
+            desde arriba de la lista no se sube a la barra: a la barra se llega desde las categorias o con ATRAS */}
+        <TVFocusGuideView
+          autoFocus
+          trapFocusUp
           style={s.content}
           onLayout={e => {
             const n = Math.max(1, Math.floor(e.nativeEvent.layout.width / CARD_W));
@@ -533,7 +703,16 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
           ) : message ? (
             <View style={s.center}>
               {message.action ? (
-                <Btn label={message.text + '\n' + (message.hint || '')} onPress={message.action} style={s.msgBtn} textStyle={s.msgText} multiline />
+                <Btn
+                  ref={r => {
+                    if (r && contentTarget.current !== r) {
+                      setTarget(r);
+                    }
+                  }}
+                  label={message.text + '\n' + (message.hint || '')}
+                  onFocus={onContent}
+                  onPress={message.action}
+                  style={s.msgBtn} textStyle={s.msgText} multiline />
               ) : (
                 <Text style={s.msgText}>{message.text}</Text>
               )}
@@ -546,7 +725,14 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
             <FlatList
               data={shown}
               keyExtractor={(it, i) => it.id + ':' + i}
-              renderItem={({item, index}) => <ChannelRow item={item} onPress={ref => open(item, index, ref)} />}
+              renderItem={({item, index}) => (
+                <ChannelRow
+                  item={item}
+                  onFocus={onContent}
+                  onFirst={index === 0 ? onFirstItem : undefined}
+                  onPress={ref => open(item, index, ref)}
+                />
+              )}
               getItemLayout={(_, i) => ({length: ROW_H, offset: ROW_H * i, index: i})}
               initialNumToRender={12}
               windowSize={7}
@@ -557,12 +743,19 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
               data={shown}
               numColumns={cols}
               keyExtractor={(it, i) => it.id + ':' + i}
-              renderItem={({item, index}) => <PosterCard item={item} onPress={ref => open(item, index, ref)} />}
+              renderItem={({item, index}) => (
+                <PosterCard
+                  item={item}
+                  onFocus={onContent}
+                  onFirst={index === 0 ? onFirstItem : undefined}
+                  onPress={ref => open(item, index, ref)}
+                />
+              )}
               initialNumToRender={18}
               windowSize={5}
             />
           )}
-        </View>
+        </TVFocusGuideView>
       </View>
 
       {/* ---- pie: red y cuenta (para soporte) */}
@@ -613,10 +806,16 @@ const s = StyleSheet.create({
   },
   body: {flex: 1, flexDirection: 'row', marginTop: 20},
   cats: {width: 360, backgroundColor: C.panel, borderRadius: 16, padding: 8},
-  cat: {height: CAT_H - 4, marginBottom: 4, borderRadius: 10, justifyContent: 'center', paddingHorizontal: 18},
+  catWrap: {height: CAT_H - 4, marginBottom: 4},
+  cat: {flex: 1, borderRadius: 10, justifyContent: 'center', paddingHorizontal: 18},
   catText: {color: C.text, fontSize: 22},
   catCurrent: {color: C.accentLight},
   itemFocused: {backgroundColor: C.accent},
+  // fondo explicito (no solo quitar el resaltado): Vega a veces deja pintado el fondo anterior
+  itemIdle: {backgroundColor: 'transparent'},
+  hl: {position: 'absolute', left: 0, top: 0, right: 0, bottom: 0},
+  hlRow: {borderRadius: 12},
+  hlCard: {borderRadius: 12},
   content: {flex: 1, marginLeft: 24},
   center: {flex: 1, alignSelf: 'center', textAlignVertical: 'center', justifyContent: 'center'},
   msgBtn: {paddingVertical: 20, paddingHorizontal: 30, backgroundColor: 'transparent'},

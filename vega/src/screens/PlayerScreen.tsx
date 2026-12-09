@@ -21,6 +21,9 @@ const STALL_LIVE = 7000; // sin avanzar el video este tiempo -> reconectar
 const STALL_VOD = 15000;
 const RECONNECT_TIMEOUT = 15000; // cada intento de reconexion
 const GIVE_UP_MSG = 45000; // tras este tiempo sin exito se muestra el aviso (pero se sigue reintentando)
+// Televisor apagado sin que el Fire TV se entere: tras horas sin tocar el control en vivo se pregunta
+const IDLE_ASK = 4 * 60 * 60 * 1000;
+const IDLE_EXIT_SEC = 60;
 const ROW_H = 72;
 
 /** En Vega los canales en vivo se piden como MPEG-TS directo (modo URL, sin MSE). */
@@ -57,7 +60,7 @@ function PanelRow(p: {st: Stream; n: number; current: boolean; preferred: boolea
       onBlur={() => setF(false)}
       onPress={p.onPress}
       hasTVPreferredFocus={p.preferred}
-      style={[s.prow, f && s.focused]}>
+      style={[s.prow, f ? s.focused : s.idle]}>
       <Text style={s.pnum}>{p.n}</Text>
       <View style={s.plogo}>{p.st.icon ? <Image source={{uri: p.st.icon}} style={s.fill} resizeMode="contain" /> : null}</View>
       <Text numberOfLines={1} style={[s.pname, p.current && !f && s.pcurrent]}>
@@ -78,6 +81,8 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
   const [errDetail, setErrDetail] = useState('');
   const [pos, setPos] = useState({t: 0, d: 0});
   const [reconnecting, setReconnecting] = useState(false);
+  const [stillAsk, setStillAsk] = useState(0); // segundos que faltan para salir ("¿Sigues viendo?"); 0 = no
+  const lastKey = useRef(Date.now());
 
   const player = useRef<VideoPlayer | null>(null);
   const surface = useRef<string | null>(null);
@@ -408,10 +413,35 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
     timers.current.panel = setTimeout(() => setPanel(false), 10000);
   };
 
+  // ---- "¿Sigues viendo?": en vivo, tras horas sin tocar el control (TV apagada), sale al menu
+  useEffect(() => {
+    if (!live) {
+      return;
+    }
+    const iv = setInterval(() => {
+      setStillAsk(n => {
+        if (n > 0) {
+          if (n <= 1) {
+            onExit();
+            return 0;
+          }
+          return n - 1;
+        }
+        return Date.now() - lastKey.current > IDLE_ASK ? IDLE_EXIT_SEC : 0;
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [live, onExit]);
+
   // ---- control remoto
   useTVEventHandler(evt => {
     if (!evt || evt.eventKeyAction === 1) {
       return; // solo al presionar (no al soltar)
+    }
+    lastKey.current = Date.now();
+    if (stillAsk > 0) {
+      setStillAsk(0); // sigue viendo: cualquier tecla cierra el aviso
+      return;
     }
     if (panel) {
       if (evt.eventType === 'left' || evt.eventType === 'right') {
@@ -471,6 +501,11 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      lastKey.current = Date.now();
+      if (stillAsk > 0) {
+        setStillAsk(0);
+        return true;
+      }
       if (panel) {
         setPanel(false);
         return true;
@@ -479,7 +514,7 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
       return true;
     });
     return () => sub.remove();
-  }, [panel, onExit]);
+  }, [panel, onExit, stillAsk]);
 
   const keys = live ? 'OK: reintentar     ↑ ↓: otro canal     ATRÁS: volver' : 'OK: reintentar     ATRÁS: volver';
 
@@ -540,6 +575,16 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
         </View>
       ) : null}
 
+      {stillAsk > 0 ? (
+        <View style={s.centerAbs}>
+          <View style={s.errBox}>
+            <Text style={s.errHead}>¿Sigues viendo?</Text>
+            <Text style={s.errKeys}>Presiona cualquier botón para continuar.</Text>
+            <Text style={s.errSmall}>Volveremos al menú en {stillAsk} s.</Text>
+          </View>
+        </View>
+      ) : null}
+
       {panel ? (
         <View style={s.panel}>
           <Text style={s.panelTitle}>Canales</Text>
@@ -591,6 +636,7 @@ const s = StyleSheet.create({
   panelHint: {color: C.muted, fontSize: 19, marginBottom: 14},
   prow: {height: ROW_H - 6, marginBottom: 6, flexDirection: 'row', alignItems: 'center', borderRadius: 10, paddingHorizontal: 10},
   focused: {backgroundColor: C.accent},
+  idle: {backgroundColor: 'transparent'},
   pnum: {width: 56, color: C.muted, fontSize: 20, textAlign: 'right'},
   plogo: {width: 64, height: 52, marginLeft: 14, borderRadius: 8, backgroundColor: C.logoBg, padding: 3},
   pname: {color: C.text, fontSize: 24, marginLeft: 16, flex: 1},

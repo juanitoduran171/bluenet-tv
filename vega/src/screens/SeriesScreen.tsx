@@ -25,7 +25,7 @@ function EpisodeRow(p: {ep: Episode; fallbackImage: string; preferred: boolean; 
       onBlur={() => setF(false)}
       onPress={() => p.onPress(ref.current)}
       hasTVPreferredFocus={p.preferred}
-      style={[s.ep, f && s.focused]}>
+      style={[s.ep, f ? s.focused : s.idle]}>
       <View style={s.thumb}>{img ? <Image source={{uri: img}} style={s.fill} resizeMode="cover" /> : null}</View>
       <View style={s.epCol}>
         <Text numberOfLines={1} style={s.epTitle}>
@@ -163,6 +163,7 @@ const s = StyleSheet.create({
   seasonBtn: {marginRight: 12},
   ep: {height: EP_H - 8, marginBottom: 8, flexDirection: 'row', alignItems: 'center', borderRadius: 12, padding: 8},
   focused: {backgroundColor: C.accent},
+  idle: {backgroundColor: 'transparent'},
   thumb: {width: 176, height: 99, borderRadius: 8, backgroundColor: C.panel, overflow: 'hidden'},
   epCol: {flex: 1, marginLeft: 20},
   epTitle: {color: C.text, fontSize: 24},
