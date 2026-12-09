@@ -99,6 +99,13 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
 
   const current = queue[idx];
   const live = current.type === Kind.LIVE;
+  // Vega no puede saltar en MKV (el reproductor del sistema rechaza el salto): no se ofrece y se avisa.
+  const noSeek = !live && (current.ext || '').toLowerCase() === 'mkv';
+  const [seekMsg, setSeekMsg] = useState(false);
+  const seekMsgTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    seekMsgTimer.current && clearTimeout(seekMsgTimer.current);
+  }, []);
 
   // ---- overlay inferior
   const showOverlay = useCallback(() => {
@@ -483,7 +490,16 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
       }
       showOverlay();
     } else if (t === 'left' || t === 'right' || t === 'skip_backward' || t === 'skip_forward') {
-      // Algunas peliculas (.mkv sin Content-Length) no informan duracion: igual se permite saltar.
+      if ((queue[idxRef.current].ext || '').toLowerCase() === 'mkv') {
+        setSeekMsg(true);
+        if (seekMsgTimer.current) {
+          clearTimeout(seekMsgTimer.current);
+        }
+        seekMsgTimer.current = setTimeout(() => setSeekMsg(false), 3000);
+        showOverlay();
+        return;
+      }
+      // Algunas peliculas no informan duracion: igual se permite saltar.
       const delta = t === 'left' || t === 'skip_backward' ? -10 : 10;
       const d = p.duration;
       let target = Math.max(0, p.currentTime + delta);
@@ -565,13 +581,19 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
           <Text style={s.info}>
             {live
               ? 'EN VIVO   •   ↑ ↓ cambiar canal   •   OK: lista de canales'
-              : `${paused ? 'Pausado' : 'Reproduciendo'}   ${fmt(pos.t)}${isFinite(pos.d) && pos.d > 0 ? ' / ' + fmt(pos.d) : ''}   •   ← → adelantar / retroceder`}
+              : `${paused ? 'Pausado' : 'Reproduciendo'}   ${fmt(pos.t)}${isFinite(pos.d) && pos.d > 0 ? ' / ' + fmt(pos.d) : ''}${noSeek ? '' : '   •   ← → adelantar / retroceder'}`}
           </Text>
           {!live && pos.d > 0 ? (
             <View style={s.bar}>
               <View style={[s.barFill, {width: `${Math.min(100, (pos.t / pos.d) * 100)}%`}]} />
             </View>
           ) : null}
+        </View>
+      ) : null}
+
+      {seekMsg ? (
+        <View style={s.toastWrap} pointerEvents="none">
+          <Text style={s.toast}>Esta película no permite adelantar en este equipo</Text>
         </View>
       ) : null}
 
@@ -621,6 +643,15 @@ const s = StyleSheet.create({
   video: {position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 0},
   fill: {width: '100%', height: '100%'},
   centerAbs: {position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, alignItems: 'center', justifyContent: 'center'},
+  toastWrap: {position: 'absolute', left: 0, right: 0, bottom: 200, alignItems: 'center'},
+  toast: {
+    color: C.text,
+    fontSize: 26,
+    backgroundColor: 'rgba(0,0,0,0.8)',
+    paddingHorizontal: 28,
+    paddingVertical: 14,
+    borderRadius: 12,
+  },
   status: {color: C.text, fontSize: 24, marginTop: 16},
   errBox: {width: 1100, backgroundColor: 'rgba(0,0,0,0.9)', borderRadius: 20, padding: 40},
   errHead: {color: C.text, fontSize: 32, textAlign: 'center'},
