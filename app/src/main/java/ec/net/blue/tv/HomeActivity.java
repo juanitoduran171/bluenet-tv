@@ -538,7 +538,18 @@ public class HomeActivity extends Activity {
                         @Override
                         public void run() {
                             if (catList.hasFocus() && catList.getSelectedItemPosition() != loadedCat) {
-                                catList.setSelection(loadedCat);
+                                // setSelection() pondria la categoria arriba de todo y moveria la lista:
+                                // se la selecciona en el mismo lugar donde se ve (o al centro si no se ve).
+                                View row = catList.getChildAt(loadedCat - catList.getFirstVisiblePosition());
+                                int top;
+                                if (row != null) {
+                                    top = row.getTop();
+                                } else {
+                                    View any = catList.getChildAt(0);
+                                    int h = any != null ? any.getHeight() : 0;
+                                    top = Math.max(0, (catList.getHeight() - h) / 2);
+                                }
+                                catList.setSelectionFromTop(loadedCat, top);
                             }
                         }
                     });
