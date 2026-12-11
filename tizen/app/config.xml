@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget xmlns="http://www.w3.org/ns/widgets" xmlns:tizen="http://tizen.org/ns/widgets"
+        id="http://blue.net.ec/bluenettv" version="2.14.0" viewmodes="maximized">
+    <tizen:application id="BlueNetTV0.BLUEnetTV" package="BlueNetTV0" required_version="2.3"/>
+    <content src="index.html"/>
+    <feature name="http://tizen.org/feature/screen.size.normal.1080.1920"/>
+    <icon src="icon.png"/>
+    <name>BLUEnet TV</name>
+    <description>BLUEnet TV para clientes de BLUEnet</description>
+    <author href="https://blue.net.ec">BLUEnet</author>
+    <tizen:profile name="tv-samsung"/>
+    <!-- red y panel Xtream por HTTP -->
+    <access origin="*" subdomains="true"/>
+    <tizen:privilege name="http://tizen.org/privilege/internet"/>
+    <!-- teclas del control (canal +/-, reproducir, numeros...) -->
+    <tizen:privilege name="http://tizen.org/privilege/tv.inputdevice"/>
+    <!-- tipo de red y senal Wi-Fi para soporte -->
+    <tizen:privilege name="http://developer.samsung.com/privilege/network.public"/>
+    <tizen:privilege name="http://tizen.org/privilege/application.launch"/>
+    <tizen:setting screen-orientation="landscape" context-menu="disable" background-support="disable"
+                   encryption="disable" install-location="auto" hwkey-event="enable"/>
+    <tizen:metadata key="http://samsung.com/tv/metadata/prelaunch.support" value="false"/>
+</widget>

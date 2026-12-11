@@ -1,0 +1,13 @@
+{
+  "name": "bluenet-tv-tizen",
+  "version": "2.14.0",
+  "private": true,
+  "description": "BLUEnet TV para televisores Samsung (Tizen)",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --target=chrome56 --format=iife --outfile=app/js/app.js",
+    "watch": "esbuild src/main.ts --bundle --target=chrome56 --format=iife --outfile=app/js/app.js --watch"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
