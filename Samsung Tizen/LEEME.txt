@@ -1,0 +1,15 @@
+BLUEnet TV para televisores Samsung (Tizen) - version 2.14
+
+Archivo: BLUEnet-TV.wgt
+
+Instalar con memoria USB (solo algunos modelos lo permiten):
+  1. Copia la carpeta "userwidget" (con BLUEnet-TV.wgt dentro) a la raiz de una memoria USB
+     formateada en FAT32. Debe quedar asi:  USB:/userwidget/BLUEnet-TV.wgt
+  2. Con el televisor encendido, conecta la USB. Si el modelo lo admite, la app se instala sola
+     y aparece en Apps / Mis apps.
+
+IMPORTANTE: el archivo esta firmado con un certificado de desarrollador de Samsung que solo
+incluye los televisores registrados (hoy: el emulador de pruebas). Un televisor que no esta en la
+lista rechaza la instalacion. Para agregar un televisor: activar Developer mode (Apps -> 12345,
+IP de la PC), leer su DUID y volver a firmar con tizen/samsung_cert.py create --duid ...
+La forma definitiva para todos los clientes es publicar la app en la tienda de Samsung.
