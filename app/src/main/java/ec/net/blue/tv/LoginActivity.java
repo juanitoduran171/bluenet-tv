@@ -103,8 +103,10 @@ public class LoginActivity extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setGravity(Gravity.CENTER_HORIZONTAL);
         col.setPadding(Ui.dp(c, 24), Ui.dp(c, 24), Ui.dp(c, 24), Ui.dp(c, 24));
+        // 440 dp en TV; en un celular, el ancho de la pantalla menos un margen
+        int screenW = getResources().getDisplayMetrics().widthPixels;
         FrameLayout.LayoutParams colLp = new FrameLayout.LayoutParams(
-                Ui.dp(c, 440), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
+                Math.min(Ui.dp(c, 440), screenW - Ui.dp(c, 16)), ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER);
         scroll.addView(col, colLp);
 
         ImageView logo = new ImageView(c);
@@ -204,6 +206,7 @@ public class LoginActivity extends Activity {
         root.addView(netLabel, nl);
         refreshNet();
 
+        Ui.fitSystemBars(root); // celulares con Android 15+: no quedar debajo de las barras del sistema
         setContentView(root);
     }
 
@@ -283,7 +286,7 @@ public class LoginActivity extends Activity {
                             Session.pass = p;
                             Session.apply(fa);
                             Session.save(LoginActivity.this);
-                            Intent home = new Intent(LoginActivity.this, HomeActivity.class);
+                            Intent home = new Intent(LoginActivity.this, Flavor.HOME);
                             home.putExtra("resume", true); // al abrir la app, retomar el ultimo canal
                             startActivity(home);
                             finish();

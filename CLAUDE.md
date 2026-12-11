@@ -5,9 +5,18 @@ App de TV para clientes de BLUEnet (ISP en Cuenca, Ecuador) sobre un panel **Xtr
 en la UI normal. Todo el texto de la app está en español.
 
 ## Estructura
-- `app/` — **Android TV / teléfonos** (Java, sin Kotlin, UI construida en código, sin XML de layouts).
-  - Reproductor: ExoPlayer (Media3 1.11.1) + `org.jellyfin.media3:media3-ffmpeg-decoder` (audio AC3/MP2/DTS).
-  - Servidor fijo en `Config.SERVER`. Versión actual 2.13 (versionCode 16).
+- `app/` — **Android** (Java, sin Kotlin, UI construida en código, sin XML de layouts). Dos apps (flavors
+  `plataforma`), instalables a la vez y con la misma firma:
+  - `tv` — Android TV (`ec.net.blue.tv`, "BLUEnet TV"): actividades en `src/tv`.
+  - `movil` — celulares en vertical (`ec.net.blue.tv.movil`, "BLUEnet TV Móvil"): actividades `Mobile*` en
+    `src/movil` (pestañas abajo TV en vivo/Películas/Series/Cuenta, categorías en fila, reproductor con el video
+    arriba y la lista debajo; al girar o con el botón, pantalla completa).
+  - `src/main` es lo compartido (cliente Xtream, sesión, login, control parental, `SoftwareDecoding`).
+    `Flavor.HOME` / `Flavor.MOBILE` dicen qué pantalla abrir tras el login.
+  - Reproductor: ExoPlayer (Media3 1.11.1) + `org.jellyfin.media3:media3-ffmpeg-decoder` (audio AC3/MP2/DTS) +
+    `io.github.anilbeesetti:nextlib-media3ext` (VIDEO por software, solo si el usuario activa "Decodificación por
+    software" en Cuenta; necesario para canales MPEG-2 en celulares: Android solo habilita su MPEG-2 en TV).
+  - Servidor fijo en `Config.SERVER`. Versión actual 2.14 (versionCode 17).
   - Firma: `app/bluenet.keystore`, alias `bluenet`, clave `bluenet2026`. Usar SIEMPRE esta llave.
 - `vega/` — **Vega OS / Fire TV** (React Native 0.83, SDK Vega 2.0.x, `manifest.toml` con min/target OS 2.0).
   - Reproductor W3C (`@amazon-devices/react-native-w3cmedia`), en vivo como MPEG-TS directo (`.ts`).
@@ -28,7 +37,11 @@ TV apagada: en vivo, si el equipo pasa a segundo plano se vuelve al menú; tras 
 aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
 
 ## Compilar
-- Android: `./gradlew assembleRelease`. CI `.github/workflows/build.yml` publica APK + log en la rama `builds`.
+- Android: `./gradlew assembleRelease` (ambas apps; o `assembleTvRelease` / `assembleMovilRelease`). CI
+  `.github/workflows/build.yml` publica `BLUEnet-TV.apk`, `BLUEnet-TV-Movil.apk` y el log en la rama `builds`.
+- Compilar en esta PC: `JAVA_HOME=~/tools/jdk ANDROID_HOME=~/tools/android-sdk ./gradlew assembleMovilRelease`;
+  probar en celular con `~/tools/android-sdk/platform-tools/adb install -r app/build/outputs/apk/movil/release/*.apk`.
+  En Xiaomi/POCO: activar "Instalar vía USB" y, si la rechazó una vez, quitarla de su lista de bloqueadas.
 - Vega: `cd vega && npm install && npm run build:app` → `.vpkg` en `vega/build/<arch>-release/`
   (x86_64 = emulador, armv7 = Fire TV Stick). CI `vega-build.yml` publica en la rama `builds-vega`.
 - Vega CLI útil:
@@ -40,6 +53,9 @@ aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
 
 ## Estado actual (diciembre 2026)
 - Android: funcionando bien en equipos reales (canales, películas, series).
+- Móvil: probado en POCO X7 Pro (Android 17). En celulares con ROM no oficial (p. ej. Redmi Note 9S con RisingOS)
+  el decodificador de video Qualcomm puede fallar; el reproductor móvil pasa solo al de software del sistema.
+  Con targetSdk 36 hay que registrar ATRÁS con `OnBackInvokedCallback` (`MobileUi.routeBack`).
 - Vega: arranca y reproduce canales, películas y series en Fire TV Stick real (Vega OS 2.1).
   - Causa del fallo de arranque: versión de `@amazon-devices/react-native-async-storage` (usar `~2.1.9000000001`).
   - `manifest.toml` necesita los `wants.service` del reproductor (media.*, audio.*, mediabuffer, mediatransform,
@@ -57,7 +73,7 @@ aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
   - Capturas y teclas para probar sin tocar el control: `vega exec vda shell "inputd-cli button_press KEY_DOWN"`,
     `vega exec vda shell "gwsi-tool-screenshooter2 /tmp/shot.png"` y `vega device copy-from --source /tmp/shot.png --destination .`
   - El nombre de la red Wi-Fi no está disponible en Vega (permiso restringido): solo se muestra la señal.
-  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 13).
+  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 14).
 - Icono: logotipo sin el anillo blanco, sobre fondo azul `#016FA5` (Android y Vega).
 - El servidor real (catv.blue.net.ec) solo es accesible desde la red del usuario; probar con cuenta de prueba
   que él proporcione (no guardar credenciales en el repo).

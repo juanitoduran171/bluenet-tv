@@ -17,6 +17,11 @@ final class Account {
     private Account() {
     }
 
+    private static void paintSoftware(Activity a, TextView b) {
+        boolean on = SoftwareDecoding.enabled(a);
+        b.setText("Decodificación por software: " + (on ? "Activada" : "Desactivada"));
+    }
+
     static void show(final Activity a, final Runnable onParentalChanged) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -36,6 +41,30 @@ final class Account {
         final TextView created = row(a, box, "Creado en:");
         final TextView active = row(a, box, "Conexiones actuales:");
         final TextView max = row(a, box, "Conexiones máximas:");
+
+        if (!Flavor.MOBILE) {
+            // En el celular este ajuste esta en la pestana Cuenta; en la TV va aqui (se maneja con el control).
+            final TextView sw = Ui.button(a, "", false);
+            sw.setTextSize(16);
+            paintSoftware(a, sw);
+            sw.setOnClickListener(new android.view.View.OnClickListener() {
+                @Override
+                public void onClick(android.view.View v) {
+                    SoftwareDecoding.set(a, !SoftwareDecoding.enabled(a));
+                    paintSoftware(a, sw);
+                }
+            });
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            sl.topMargin = Ui.dp(a, 14);
+            box.addView(sw, sl);
+            TextView help = new TextView(a);
+            help.setText("Actívala si algún canal se escucha pero no muestra imagen.");
+            help.setTextSize(13);
+            help.setTextColor(Ui.MUTED);
+            help.setPadding(0, Ui.dp(a, 4), 0, 0);
+            box.addView(help);
+        }
 
         // Mientras llega la respuesta del panel se muestra lo que ya sabemos del inicio de sesion.
         user.setText(Session.user);

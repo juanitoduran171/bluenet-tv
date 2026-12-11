@@ -272,9 +272,7 @@ public class PlayerActivity extends Activity {
                 .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ALLOW_NON_IDR_KEYFRAMES
                         | DefaultTsPayloadReaderFactory.FLAG_DETECT_ACCESS_UNITS);
         // ON: usa los decodificadores del equipo y, si no tiene uno (AC3, MP2, DTS...), el de FFmpeg.
-        DefaultRenderersFactory renderers = new DefaultRenderersFactory(this)
-                .setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_ON)
-                .setEnableDecoderFallback(true);
+        DefaultRenderersFactory renderers = SoftwareDecoding.renderers(this);
         player = new ExoPlayer.Builder(this, renderers)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(http, extractors))
                 .build();
@@ -529,7 +527,8 @@ public class PlayerActivity extends Activity {
         // Ya probamos ambos formatos: dejamos el audio (puede ser una radio) y avisamos.
         banner.setText((Session.devMode
                 ? "Sin imagen: " + why + ".   OK: abrir en VLC"
-                : "Este canal no muestra imagen en este equipo.") + "\n" + supportLine());
+                : "Este canal no muestra imagen en este equipo. " + SoftwareDecoding.hint(this))
+                + "\n" + supportLine());
         banner.setVisibility(View.VISIBLE);
         failed = Session.devMode; // en modo tecnico, OK abre VLC
     }
