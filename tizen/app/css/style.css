@@ -1,0 +1,128 @@
+/* BLUEnet TV (Samsung Tizen). Pantalla de 1920x1080; mismos colores que Android y Vega. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: transparent; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; color: #FFFFFF;
+  font-family: "SamsungOne", "Tizen Sans", Roboto, Arial, sans-serif; font-size: 28px; }
+body { background: #0A1722; }
+body.playing { background: transparent; }
+/* AVPlay dibuja el video DETRAS de la pagina: mientras se reproduce, las pantallas de atras (menu, ficha)
+   se ocultan para que no lo tapen; quedan el reproductor y las ventanas (p. ej. "¿Sigues viendo?") */
+body.playing .screen:not(.player):not(.dlg) { display: none; }
+body.playing #root { background: transparent; }
+#av-player { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+#root { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; }
+.hidden { display: none !important; }
+.muted { color: #8FA6B8; }
+.accent { color: #29B6F0; }
+.error { color: #FF7B7B; }
+.screen { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: #0A1722; }
+.screen.clear { background: transparent; }
+
+/* ---------- elementos enfocables */
+.btn { display: inline-block; padding: 18px 40px; border-radius: 40px; background: #132635; color: #fff;
+  font-size: 30px; border: 4px solid transparent; }
+.btn.primary { background: #0080B3; }
+.focus, .btn.focus { border-color: #29B6F0; background: #005F85; transform: scale(1.04); }
+.field { width: 100%; height: 84px; padding: 0 28px; border-radius: 14px; border: 4px solid #2A4153;
+  background: #132635; color: #fff; font-size: 32px; outline: none; }
+.field.focus { border-color: #29B6F0; transform: none; background: #132635; }
+
+/* ---------- ingreso */
+.login { display: flex; flex-direction: column; align-items: center; padding-top: 70px; }
+.login .logo { width: 260px; height: 260px; }
+.login h1 { font-size: 44px; font-weight: normal; margin: 20px 0 30px; }
+.login .col { width: 760px; }
+.login .col > * { margin-bottom: 22px; }
+.login .row { display: flex; justify-content: space-between; align-items: center; }
+.login .msg { white-space: pre-line; min-height: 40px; text-align: center; }
+.login .foot { position: absolute; bottom: 36px; width: 100%; text-align: center; font-size: 24px; }
+
+/* ---------- menu principal */
+.top { position: absolute; left: 0; top: 0; width: 1920px; height: 120px; display: flex; align-items: center;
+  padding: 0 60px; }
+.top .logo { width: 84px; height: 84px; margin-right: 40px; }
+.top .tab { font-size: 32px; padding: 14px 34px; margin-right: 12px; border-radius: 40px; border: 4px solid transparent; }
+.top .tab.on { color: #29B6F0; }
+.top .tab.focus { background: #005F85; border-color: #29B6F0; color: #fff; }
+.top .spacer { flex: 1; }
+.top .search { width: 420px; height: 64px; font-size: 28px; }
+
+.cats { position: absolute; left: 40px; top: 130px; width: 440px; height: 870px; overflow: hidden; }
+.cat { height: 72px; line-height: 64px; padding: 0 24px; font-size: 28px; border-radius: 12px; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; border: 4px solid transparent; }
+.cat.on { color: #29B6F0; background: #132635; }
+.cat.focus { background: #005F85; border-color: #29B6F0; color: #fff; }
+
+.content { position: absolute; left: 510px; top: 130px; width: 1370px; height: 870px; overflow: hidden; }
+.chan { height: 96px; display: flex; align-items: center; padding: 0 20px; border-radius: 12px; border: 4px solid transparent; }
+.chan .num { width: 70px; color: #8FA6B8; font-size: 24px; }
+.chan .clogo { width: 110px; height: 76px; background: #BFCAD3; border-radius: 10px; object-fit: contain; padding: 6px;
+  margin-right: 26px; }
+.chan .name { font-size: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: 1; }
+.chan.focus { background: #005F85; border-color: #29B6F0; }
+.grid { position: relative; top: 14px; }
+.card { position: absolute; width: 250px; height: 420px; border-radius: 12px; border: 4px solid transparent; padding: 6px; }
+.card img { width: 230px; height: 340px; object-fit: cover; border-radius: 8px; background: #132635; display: block; }
+.card .name { font-size: 22px; height: 56px; overflow: hidden; margin-top: 8px; line-height: 28px; }
+.card.focus { background: #005F85; border-color: #29B6F0; transform: scale(1.05); }
+.center-msg { white-space: pre-line; position: absolute; left: 0; top: 300px; width: 100%; text-align: center; font-size: 30px; }
+.center-msg .btn { margin-top: 30px; }
+.foot-net { position: absolute; left: 60px; bottom: 30px; font-size: 22px; color: #8FA6B8; }
+
+/* ---------- ficha de pelicula / serie */
+.detail .backdrop { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; opacity: .25; }
+.detail .poster { position: absolute; left: 100px; top: 120px; width: 420px; height: 630px; object-fit: cover;
+  border-radius: 14px; background: #132635; }
+.detail .info { position: absolute; left: 600px; top: 120px; width: 1200px; }
+.detail h1 { font-size: 56px; font-weight: normal; margin-bottom: 18px; }
+.detail .meta { color: #29B6F0; margin-bottom: 26px; }
+.detail .plot { font-size: 28px; line-height: 40px; max-height: 280px; overflow: hidden; margin-bottom: 20px; }
+.detail .credits { font-size: 24px; color: #8FA6B8; line-height: 34px; margin-bottom: 30px; }
+.detail .btn { margin-right: 20px; }
+.series .seasons { position: absolute; left: 100px; top: 120px; width: 380px; }
+.series .eps { position: absolute; left: 520px; top: 330px; width: 1320px; height: 720px; overflow: hidden; }
+.series .head { position: absolute; left: 520px; top: 110px; width: 1320px; }
+.series .head h1 { font-size: 48px; font-weight: normal; }
+.series .head .plot { font-size: 24px; line-height: 34px; max-height: 136px; overflow: hidden; margin-top: 10px; color: #DDE6EE; }
+.ep { height: 120px; display: flex; align-items: center; padding: 0 16px; border-radius: 12px; border: 4px solid transparent; }
+.ep img { width: 170px; height: 96px; object-fit: cover; border-radius: 8px; background: #132635; margin-right: 24px; }
+.ep .t { font-size: 28px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep .d { font-size: 22px; color: #8FA6B8; }
+.ep.focus { background: #005F85; border-color: #29B6F0; }
+
+/* ---------- reproductor */
+.osd { position: absolute; left: 0; bottom: 0; width: 1920px; padding: 40px 80px 50px;
+  background: linear-gradient(transparent, rgba(0,0,0,.85)); }
+.osd .title { font-size: 40px; }
+.osd .sub { font-size: 26px; color: #8FA6B8; margin-top: 6px; }
+.osd .bar { height: 10px; background: rgba(255,255,255,.25); border-radius: 5px; margin-top: 24px; }
+.osd .bar div { height: 10px; background: #29B6F0; border-radius: 5px; width: 0; }
+.osd .time { font-size: 24px; margin-top: 10px; display: flex; justify-content: space-between; }
+.status { position: absolute; left: 0; top: 480px; width: 1920px; text-align: center; font-size: 34px;
+  text-shadow: 0 0 8px #000; }
+.spinner { width: 90px; height: 90px; margin: 0 auto 20px; border: 10px solid rgba(255,255,255,.2);
+  border-top-color: #29B6F0; border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.errbox { position: absolute; left: 360px; top: 300px; width: 1200px; padding: 50px; background: rgba(0,0,0,.9);
+  border-radius: 20px; text-align: center; font-size: 30px; line-height: 44px; }
+.errbox .support { font-size: 22px; color: #8FA6B8; margin: 20px 0 30px; line-height: 32px; }
+.banner { position: absolute; left: 560px; top: 80px; width: 800px; padding: 20px; background: rgba(178,106,0,.9);
+  border-radius: 12px; text-align: center; font-size: 26px; }
+.chlist { position: absolute; left: 0; top: 0; width: 700px; height: 1080px; background: rgba(10,23,34,.95);
+  padding: 40px 20px; }
+.chlist .hdr { font-size: 28px; color: #29B6F0; padding: 0 20px 20px; }
+.chlist .rows { position: relative; height: 960px; overflow: hidden; }
+
+/* ---------- ventanas */
+.modal-bg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; background: rgba(0,0,0,.7); }
+.modal { position: absolute; left: 460px; top: 160px; width: 1000px; padding: 50px 60px; background: #132635;
+  border-radius: 20px; }
+.modal h2 { font-size: 40px; font-weight: normal; color: #29B6F0; margin-bottom: 24px; }
+.modal .line { font-size: 28px; margin-bottom: 12px; display: flex; }
+.modal .line span:first-child { width: 360px; color: #8FA6B8; }
+.modal .btns { margin-top: 36px; }
+.modal .btns .btn { margin-right: 18px; margin-bottom: 18px; }
+.modal p { font-size: 28px; line-height: 40px; margin-bottom: 20px; }
+.modal .field { margin-bottom: 20px; }
+.toast { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); background: #132635;
+  padding: 20px 40px; border-radius: 40px; font-size: 26px; border: 2px solid #29B6F0; }
