@@ -33,8 +33,11 @@ jobs:
         run: |
           mkdir -p out
           cp build.log out/ 2>/dev/null || echo "sin log" > out/build.log
-          APK=$(ls app/build/outputs/apk/release/*.apk 2>/dev/null | head -1 || true)
+          # dos apps: TV (BLUEnet-TV.apk) y celulares (BLUEnet-TV-Movil.apk)
+          APK=$(ls app/build/outputs/apk/tv/release/*.apk 2>/dev/null | head -1 || true)
           if [ -n "$APK" ]; then cp "$APK" out/BLUEnet-TV.apk; fi
+          APK=$(ls app/build/outputs/apk/movil/release/*.apk 2>/dev/null | head -1 || true)
+          if [ -n "$APK" ]; then cp "$APK" out/BLUEnet-TV-Movil.apk; fi
           printf '%s\n%s\n%s\n' "${{ job.status }}" "${{ github.sha }}" "$(date -u +%FT%TZ)" > out/status.txt
           cd out
           git init -q
@@ -47,4 +50,4 @@ jobs:
         if: success()
         with:
           name: BLUEnet-TV
-          path: app/build/outputs/apk/release/*.apk
+          path: app/build/outputs/apk/*/release/*.apk

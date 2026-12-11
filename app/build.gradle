@@ -10,11 +10,35 @@ android {
         applicationId = 'ec.net.blue.tv'
         minSdk = 23
         targetSdk = 36
-        versionCode = 16
-        versionName = '2.13'
+        versionCode = 17
+        versionName = '2.14'
         // Los TV box son ARM: evitamos empaquetar librerias x86 que solo engordan el APK.
         ndk {
             abiFilters 'armeabi-v7a', 'arm64-v8a'
+        }
+    }
+
+    // Dos APK del mismo codigo: "tv" (TV box / Android TV, la de siempre) y "movil" (celulares, vertical).
+    // Comparten la conexion al panel, la sesion, el control parental y la cuenta; cambian las pantallas.
+    // Las bibliotecas nativas (FFmpeg de audio y de video) van comprimidas en el APK: ocupa
+    // la mitad al descargar; Android las descomprime al instalar.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
+    flavorDimensions = ['plataforma']
+    productFlavors {
+        tv {
+            dimension = 'plataforma'
+            applicationId = 'ec.net.blue.tv'
+            manifestPlaceholders = [appLabel: 'BLUEnet TV']
+        }
+        movil {
+            dimension = 'plataforma'
+            applicationId = 'ec.net.blue.tv.movil' // se instala junto a la de TV
+            manifestPlaceholders = [appLabel: 'BLUEnet TV Móvil']
         }
     }
 
@@ -60,4 +84,6 @@ dependencies {
     implementation "androidx.media3:media3-extractor:$media3"
     // Decodificador FFmpeg (audio AC3/E-AC3/MP2/DTS... por software). Misma combinacion que la app Jellyfin.
     implementation 'org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1'
+    // Decodificacion de VIDEO por software (MPEG-2 en celulares, etc.), opcional desde "Cuenta".
+    implementation "io.github.anilbeesetti:nextlib-media3ext:$media3-0.19.0"
 }

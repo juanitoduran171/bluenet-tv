@@ -122,4 +122,35 @@ final class Ui {
             }
         }
     }
+
+    /**
+     * Android 15+ dibuja la app debajo de la barra de estado y la de navegacion (edge-to-edge):
+     * deja ese espacio libre en la vista raiz (y el del teclado, si esta abierto).
+     */
+    @SuppressWarnings("deprecation")
+    static void fitSystemBars(android.view.View root) {
+        root.setOnApplyWindowInsetsListener(new android.view.View.OnApplyWindowInsetsListener() {
+            @Override
+            public android.view.WindowInsets onApplyWindowInsets(android.view.View v, android.view.WindowInsets in) {
+                int l, t, r, b;
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets s = in.getInsets(android.view.WindowInsets.Type.systemBars()
+                            | android.view.WindowInsets.Type.displayCutout());
+                    android.graphics.Insets ime = in.getInsets(android.view.WindowInsets.Type.ime());
+                    l = s.left;
+                    t = s.top;
+                    r = s.right;
+                    b = Math.max(s.bottom, ime.bottom);
+                } else {
+                    l = in.getSystemWindowInsetLeft();
+                    t = in.getSystemWindowInsetTop();
+                    r = in.getSystemWindowInsetRight();
+                    b = in.getSystemWindowInsetBottom();
+                }
+                v.setPadding(l, t, r, b);
+                return in;
+            }
+        });
+        root.requestApplyInsets();
+    }
 }
