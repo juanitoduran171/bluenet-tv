@@ -1,0 +1,135 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preMovilReleaseBuild UP-TO-DATE
+> Task :app:mergeMovilReleaseJniLibFolders
+> Task :app:checkMovilReleaseDuplicateClasses
+> Task :app:generateMovilReleaseResources
+> Task :app:mergeMovilReleaseNativeLibs
+> Task :app:packageMovilReleaseResources
+> Task :app:processMovilReleaseNavigationResources
+
+> Task :app:stripMovilReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libass.so, libavcodec.so, libavformat.so, libavutil.so, libffmpegJNI.so, libmedia3ext.so, libswresample.so, libswscale.so. Run with --info option to learn more.
+
+> Task :app:extractMovilReleaseNativeSymbolTables
+> Task :app:javaPreCompileMovilRelease
+> Task :app:mergeMovilReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:parseMovilReleaseLocalResources
+> Task :app:checkMovilReleaseAarMetadata
+> Task :app:mapMovilReleaseSourceSetPaths
+> Task :app:compileMovilReleaseNavigationResources
+> Task :app:generateMovilReleaseRFile
+> Task :app:compileMovilReleaseKotlin NO-SOURCE
+> Task :app:mergeMovilReleaseResources
+
+> Task :app:compileMovilReleaseJavaWithJavac
+warning: unknown enum constant Scope.LIBRARY_GROUP
+  reason: class file for androidx.annotation.RestrictTo$Scope not found
+warning: unknown enum constant Scope.LIBRARY_GROUP
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 warnings
+
+> Task :app:createMovilReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksMovilRelease
+> Task :app:processMovilReleaseMainManifest
+> Task :app:processMovilReleaseManifest
+> Task :app:desugarMovilReleaseFileDependencies
+> Task :app:mergeMovilReleaseStartupProfile
+> Task :app:processMovilReleaseManifestForPackage
+> Task :app:generateMovilReleaseAssets UP-TO-DATE
+> Task :app:mergeMovilReleaseArtProfile
+> Task :app:mergeMovilReleaseAssets
+> Task :app:compressMovilReleaseAssets
+> Task :app:processMovilReleaseResources
+> Task :app:extractMovilReleaseVersionControlInfo
+> Task :app:dexBuilderMovilRelease
+> Task :app:processMovilReleaseJavaRes NO-SOURCE
+> Task :app:mergeMovilReleaseGlobalSynthetics
+> Task :app:collectMovilReleaseDependencies
+> Task :app:sdkMovilReleaseDependencyData
+> Task :app:validateSigningMovilRelease
+> Task :app:writeMovilReleaseAppMetadata
+> Task :app:writeMovilReleaseSigningConfigVersions
+> Task :app:optimizeMovilReleaseResources
+> Task :app:preTvReleaseBuild UP-TO-DATE
+> Task :app:mergeTvReleaseJniLibFolders
+> Task :app:checkTvReleaseDuplicateClasses
+> Task :app:generateTvReleaseResources
+> Task :app:packageTvReleaseResources
+> Task :app:processTvReleaseNavigationResources
+> Task :app:parseTvReleaseLocalResources
+> Task :app:generateTvReleaseRFile
+> Task :app:compileTvReleaseKotlin NO-SOURCE
+> Task :app:mergeMovilReleaseJavaResource
+> Task :app:javaPreCompileTvRelease
+> Task :app:mergeTvReleaseNativeLibs
+
+> Task :app:compileTvReleaseJavaWithJavac
+warning: unknown enum constant Scope.LIBRARY_GROUP
+  reason: class file for androidx.annotation.RestrictTo$Scope not found
+warning: unknown enum constant Scope.LIBRARY_GROUP
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+2 warnings
+
+> Task :app:checkTvReleaseAarMetadata
+> Task :app:mapTvReleaseSourceSetPaths
+> Task :app:compileTvReleaseNavigationResources
+
+> Task :app:stripTvReleaseDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libass.so, libavcodec.so, libavformat.so, libavutil.so, libffmpegJNI.so, libmedia3ext.so, libswresample.so, libswscale.so. Run with --info option to learn more.
+
+> Task :app:extractTvReleaseNativeSymbolTables
+> Task :app:createTvReleaseCompatibleScreenManifests
+> Task :app:mergeTvReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:extractDeepLinksTvRelease
+> Task :app:processTvReleaseMainManifest
+> Task :app:processTvReleaseManifest
+> Task :app:desugarTvReleaseFileDependencies
+> Task :app:processTvReleaseManifestForPackage
+> Task :app:mergeTvReleaseStartupProfile
+> Task :app:mergeTvReleaseResources
+> Task :app:mergeTvReleaseArtProfile
+> Task :app:generateTvReleaseAssets UP-TO-DATE
+> Task :app:mergeTvReleaseAssets
+> Task :app:compressTvReleaseAssets
+> Task :app:processTvReleaseResources
+> Task :app:extractTvReleaseVersionControlInfo
+> Task :app:mergeExtDexMovilRelease
+> Task :app:dexBuilderTvRelease
+> Task :app:processTvReleaseJavaRes NO-SOURCE
+> Task :app:mergeTvReleaseGlobalSynthetics
+> Task :app:optimizeTvReleaseResources
+> Task :app:collectTvReleaseDependencies
+> Task :app:sdkTvReleaseDependencyData
+> Task :app:validateSigningTvRelease
+> Task :app:writeTvReleaseAppMetadata
+> Task :app:writeTvReleaseSigningConfigVersions
+> Task :app:mergeTvReleaseJavaResource
+> Task :app:mergeExtDexTvRelease
+> Task :app:mergeDexMovilRelease
+> Task :app:compileMovilReleaseArtProfile
+> Task :app:mergeDexTvRelease
+> Task :app:compileTvReleaseArtProfile
+> Task :app:packageMovilRelease
+> Task :app:createMovilReleaseApkListingFileRedirect
+> Task :app:assembleMovilRelease
+> Task :app:packageTvRelease
+> Task :app:createTvReleaseApkListingFileRedirect
+> Task :app:assembleTvRelease
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1797007851280.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/bluenet-tv/bluenet-tv/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.0/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 47s
+84 actionable tasks: 84 executed
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.8.0/userguide/configuration_cache_enabling.html
