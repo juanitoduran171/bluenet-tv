@@ -333,6 +333,9 @@ public class MobilePlayerActivity extends Activity {
         }
     };
 
+    private android.app.AlertDialog swDialog;
+    private boolean swOffered; // la pregunta de decodificacion por software sale una vez por reproductor
+
     private void rebuildPlayer() {
         cancelTimers();
         if (player != null) {
@@ -816,6 +819,23 @@ public class MobilePlayerActivity extends Activity {
         banner.setText("Este canal no muestra imagen en este equipo." + (tip.length() > 0 ? "\n" + tip : "")
                 + (Session.devMode ? "\n" + why : ""));
         banner.setVisibility(View.VISIBLE);
+        if (!SoftwareDecoding.enabled(this) && !swOffered && !isFinishing()) {
+            swOffered = true;
+            swDialog = SoftwareDecoding.offer(this, new Runnable() {
+                @Override
+                public void run() {
+                    swDialog = null;
+                    if (player == null) {
+                        return;
+                    }
+                    // el cliente acepto: reproductor nuevo con FFmpeg y se vuelve a abrir el canal
+                    rebuildPlayer();
+                    attempt = 0;
+                    noVideoTried = 0;
+                    play();
+                }
+            });
+        }
     }
 
     private void togglePause() {
@@ -896,6 +916,10 @@ public class MobilePlayerActivity extends Activity {
         h.removeCallbacksAndMessages(null);
         if (orientationWatch != null) {
             orientationWatch.disable();
+        }
+        if (swDialog != null) {
+            swDialog.dismiss();
+            swDialog = null;
         }
         boolean wasLive = live;
         if (player != null) {

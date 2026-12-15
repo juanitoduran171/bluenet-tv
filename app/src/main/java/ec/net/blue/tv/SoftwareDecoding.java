@@ -1,6 +1,9 @@
 package ec.net.blue.tv;
 
+import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
+import android.content.DialogInterface;
 import android.os.Handler;
 
 import androidx.media3.exoplayer.DefaultRenderersFactory;
@@ -40,6 +43,34 @@ final class SoftwareDecoding {
         }
         return Flavor.MOBILE ? "Prueba a activar la decodificación por software en la sección Cuenta."
                 : "Prueba a activar la decodificación por software en Cuenta.";
+    }
+
+    /**
+     * Pregunta, en el mismo aviso de "solo audio", si se activa la decodificacion por software (asi el
+     * cliente no tiene que buscar el ajuste en Cuenta). Con "Activar" guarda el ajuste y llama a onEnable
+     * para que el reproductor se rehaga con FFmpeg. Devuelve la ventana (para cerrarla en onStop).
+     */
+    static AlertDialog offer(final Activity a, final Runnable onEnable) {
+        AlertDialog d = new AlertDialog.Builder(a, AlertDialog.THEME_DEVICE_DEFAULT_DARK)
+                .setTitle("Este canal no muestra imagen")
+                .setMessage("Se escucha el audio, pero este equipo no puede mostrar la imagen.\n\n"
+                        + "¿Quieres activar la decodificación por software? Suele solucionarlo. "
+                        + "Puedes cambiarlo después en " + (Flavor.MOBILE ? "la sección Cuenta." : "Cuenta."))
+                .setPositiveButton("Activar", new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        set(a, true);
+                        onEnable.run();
+                    }
+                })
+                .setNegativeButton("Ahora no", null)
+                .create();
+        d.show();
+        android.widget.Button yes = d.getButton(AlertDialog.BUTTON_POSITIVE);
+        if (yes != null) {
+            yes.requestFocus(); // en la TV, OK del control activa directamente
+        }
+        return d;
     }
 
     /** Fabrica de decodificadores del reproductor: la normal y, si el ajuste esta encendido, FFmpeg al final. */

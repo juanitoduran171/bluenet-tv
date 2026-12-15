@@ -91,6 +91,8 @@ public class PlayerActivity extends Activity {
     private static final long IDLE_EXIT_MS = 60 * 1000;
     private long lastKey = System.currentTimeMillis();
     private android.app.AlertDialog stillDialog;
+    private android.app.AlertDialog swDialog;
+    private boolean swOffered; // la pregunta de decodificacion por software sale una vez por reproductor
     private final Runnable idleCheck = new Runnable() {
         @Override
         public void run() {
@@ -531,6 +533,28 @@ public class PlayerActivity extends Activity {
                 + "\n" + supportLine());
         banner.setVisibility(View.VISIBLE);
         failed = Session.devMode; // en modo tecnico, OK abre VLC
+        if (!SoftwareDecoding.enabled(this) && !swOffered && !isFinishing()) {
+            swOffered = true;
+            swDialog = SoftwareDecoding.offer(this, new Runnable() {
+                @Override
+                public void run() {
+                    enableSoftwareDecoding();
+                }
+            });
+        }
+    }
+
+    /** El cliente acepto la decodificacion por software: rehace el reproductor y vuelve a abrir el canal. */
+    private void enableSoftwareDecoding() {
+        swDialog = null;
+        if (player == null) {
+            return;
+        }
+        cancelTimers();
+        player.removeListener(listener);
+        player.release();
+        buildPlayer();
+        retry();
     }
 
     private void finalFailure(final String why) {
@@ -931,6 +955,10 @@ public class PlayerActivity extends Activity {
             stillDialog.setOnDismissListener(null);
             stillDialog.dismiss();
             stillDialog = null;
+        }
+        if (swDialog != null) {
+            swDialog.dismiss();
+            swDialog = null;
         }
         if (player != null) {
             player.removeListener(listener);
