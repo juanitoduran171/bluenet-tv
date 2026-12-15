@@ -123,6 +123,9 @@ public class MobileHomeActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (swButton != null) {
+            paintSoftwareButton(swButton);
+        }
         ui.removeCallbacks(netTick);
         ui.post(netTick);
     }
@@ -791,6 +794,7 @@ public class MobileHomeActivity extends Activity {
 
         // decodificacion de video por software (canales MPEG-2 y otros que el celular no soporta)
         final TextView sw = MobileUi.button(c, "", false);
+        swButton = sw;
         paintSoftwareButton(sw);
         sw.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -836,6 +840,9 @@ public class MobileHomeActivity extends Activity {
         col.addView(accountNet, nl);
         return sv;
     }
+
+    /** Boton del ajuste en Cuenta: se repinta al volver (el reproductor puede haberlo activado). */
+    private TextView swButton;
 
     private void paintSoftwareButton(TextView b) {
         boolean on = SoftwareDecoding.enabled(this);

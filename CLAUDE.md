@@ -16,7 +16,7 @@ en la UI normal. Todo el texto de la app está en español.
   - Reproductor: ExoPlayer (Media3 1.11.1) + `org.jellyfin.media3:media3-ffmpeg-decoder` (audio AC3/MP2/DTS) +
     `io.github.anilbeesetti:nextlib-media3ext` (VIDEO por software, solo si el usuario activa "Decodificación por
     software" en Cuenta; necesario para canales MPEG-2 en celulares: Android solo habilita su MPEG-2 en TV).
-  - Servidor fijo en `Config.SERVER`. Versión actual 2.14 (versionCode 17).
+  - Servidor fijo en `Config.SERVER`. Versión actual 2.15 (versionCode 18).
   - Firma: `app/bluenet.keystore`, alias `bluenet`, clave `bluenet2026`. Usar SIEMPRE esta llave.
 - `vega/` — **Vega OS / Fire TV** (React Native 0.83, SDK Vega 2.0.x, `manifest.toml` con min/target OS 2.0).
   - Reproductor W3C (`@amazon-devices/react-native-w3cmedia`), en vivo como MPEG-TS directo (`.ts`).
@@ -87,7 +87,7 @@ aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
   - Capturas y teclas para probar sin tocar el control: `vega exec vda shell "inputd-cli button_press KEY_DOWN"`,
     `vega exec vda shell "gwsi-tool-screenshooter2 /tmp/shot.png"` y `vega device copy-from --source /tmp/shot.png --destination .`
   - El nombre de la red Wi-Fi no está disponible en Vega (permiso restringido): solo se muestra la señal.
-  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 14).
+  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 15).
 - Icono: logotipo sin el anillo blanco, sobre fondo azul `#016FA5` (Android y Vega).
 - El servidor real (catv.blue.net.ec) solo es accesible desde la red del usuario; probar con cuenta de prueba
   que él proporcione (no guardar credenciales en el repo).
