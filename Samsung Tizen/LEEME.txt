@@ -1,4 +1,4 @@
-BLUEnet TV para televisores Samsung (Tizen) - version 2.14
+BLUEnet TV para televisores Samsung (Tizen) - version 2.15
 
 Archivo: BLUEnet-TV.wgt
 
