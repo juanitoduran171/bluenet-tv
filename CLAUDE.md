@@ -47,6 +47,10 @@ bloquea al salir de la app, recuperación con la clave de la cuenta), OK en vivo
 menú y errores para soporte, modo técnico oculto (7 toques al logo).
 Navegación del menú: al volver a categorías el cursor va a la categoría elegida; → siempre va al contenido;
 desde el contenido ↑ no sube a la barra (se llega desde la primera categoría o con ATRÁS; otro ATRÁS sale).
+Guía (EPG): `get_short_epg` por canal, en segundo plano y solo para los canales a la vista (sin pantalla de carga;
+`Epg.java`, `vega/src/lib/epg.ts`, `tizen/src/epg.ts`). Listas: Android TV muestra el actual y dos siguientes
+separados con `|`; móvil, Vega y Samsung solo el actual (por espacio). Barra del reproductor en vivo: "Ahora" (horario
+aparte, siempre completo), descripción, avance y "Después".
 TV apagada: en vivo, si el equipo pasa a segundo plano se vuelve al menú; tras 4 h sin tocar el control
 aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
 
