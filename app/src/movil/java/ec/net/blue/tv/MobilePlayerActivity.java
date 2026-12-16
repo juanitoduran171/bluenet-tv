@@ -1063,7 +1063,7 @@ public class MobilePlayerActivity extends Activity {
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
                 texts.addView(name);
-                TextView guide = MobileUi.text(c, 12, Ui.MUTED); // EPG: actual y dos siguientes
+                TextView guide = MobileUi.text(c, 12, Ui.MUTED); // EPG: solo el programa actual
                 guide.setSingleLine(true);
                 guide.setEllipsize(TextUtils.TruncateAt.END);
                 guide.setVisibility(View.GONE);
@@ -1086,7 +1086,7 @@ public class MobilePlayerActivity extends Activity {
             ImageView logo = (ImageView) v[1];
             logo.setVisibility(st.icon.length() > 0 ? View.VISIBLE : View.GONE);
             ImageLoader.load(logo, st.icon, Ui.dp(c, 64));
-            String g = st.live ? Epg.line(st.id) : null;
+            String g = st.live ? Epg.nowLine(st.id) : null;
             ((TextView) v[3]).setText(g == null ? "" : g);
             v[3].setVisibility(g == null ? View.GONE : View.VISIBLE);
             return row;

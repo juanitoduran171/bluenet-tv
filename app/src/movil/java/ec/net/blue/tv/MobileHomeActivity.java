@@ -961,7 +961,7 @@ public class MobileHomeActivity extends Activity {
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
                 texts.addView(name);
-                // guia (EPG): programa actual y los dos siguientes; lo que no entra se corta
+                // guia (EPG): solo el programa actual (por espacio); el siguiente se ve al abrir el canal
                 TextView guide = MobileUi.text(c, 13, Ui.MUTED);
                 guide.setSingleLine(true);
                 guide.setEllipsize(TextUtils.TruncateAt.END);
@@ -977,7 +977,7 @@ public class MobileHomeActivity extends Activity {
             View[] v = (View[]) row.getTag();
             Stream st = shown.get(i);
             ((TextView) v[1]).setText(st.name);
-            String g = Epg.line(st.id);
+            String g = Epg.nowLine(st.id);
             ((TextView) v[2]).setText(g == null ? "" : g);
             v[2].setVisibility(g == null ? View.GONE : View.VISIBLE);
             ImageLoader.load((ImageView) v[0], st.icon, Ui.dp(c, 72));

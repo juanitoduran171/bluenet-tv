@@ -124,6 +124,12 @@ final class Epg {
         return sb.length() == 0 ? null : sb.toString();
     }
 
+    /** Linea corta para listas en pantallas chicas (celular): solo el programa actual con su horario. */
+    static String nowLine(String streamId) {
+        Program p = now(streamId);
+        return p == null ? null : p.title + "  " + hours(p);
+    }
+
     /** Avance del programa (0..1). */
     static float progress(Program p) {
         long t = System.currentTimeMillis();
