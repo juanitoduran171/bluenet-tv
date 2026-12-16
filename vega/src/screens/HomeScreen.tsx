@@ -1,3 +1,4 @@
+import {line as epgLine, useEpg} from '../lib/epg';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, findNodeHandle} from 'react-native';
 import {TVFocusGuideView, useTVEventHandler} from '@amazon-devices/react-native-kepler';
@@ -69,6 +70,8 @@ type PressWithRef = (ref: any) => void;
 
 function ChannelRow(p: {item: Stream; onPress: PressWithRef; onFocus: (ref: any) => void; onFirst?: (ref: any) => void}) {
   const [f, setF] = useState(false);
+  useEpg(p.item.id); // se vuelve a dibujar al llegar la guia del canal
+  const guide = epgLine(p.item.id);
   const ref = useRef<any>(null);
   const onFirst = p.onFirst;
   useEffect(() => {
@@ -89,9 +92,16 @@ function ChannelRow(p: {item: Stream; onPress: PressWithRef; onFocus: (ref: any)
       <View style={s.rowIcon}>
         {p.item.icon ? <Image source={{uri: p.item.icon}} style={s.rowIconImg} resizeMode="contain" /> : null}
       </View>
-      <Text numberOfLines={1} style={s.rowText}>
-        {p.item.name}
-      </Text>
+      <View style={s.rowTexts}>
+        <Text numberOfLines={1} style={s.rowName}>
+          {p.item.name}
+        </Text>
+        {guide ? (
+          <Text numberOfLines={1} style={[s.rowGuide, f && s.rowGuideOn]}>
+            {guide}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -826,6 +836,10 @@ const s = StyleSheet.create({
   rowIcon: {width: 72, height: 64, borderRadius: 8, backgroundColor: C.logoBg, padding: 4},
   rowIconImg: {width: '100%', height: '100%'},
   rowText: {color: C.text, fontSize: 26, marginLeft: 20, flex: 1},
+  rowTexts: {marginLeft: 20, flex: 1},
+  rowName: {color: C.text, fontSize: 26},
+  rowGuide: {color: C.muted, fontSize: 19, marginTop: 2},
+  rowGuideOn: {color: C.text},
   card: {width: POSTER_W, height: POSTER_H, margin: 6, padding: 8, borderRadius: 12},
   poster: {width: '100%', height: POSTER_H - 86, borderRadius: 8, backgroundColor: C.panel, overflow: 'hidden'},
   posterImg: {width: '100%', height: '100%'},

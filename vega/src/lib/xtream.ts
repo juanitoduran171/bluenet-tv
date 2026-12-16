@@ -527,3 +527,132 @@ export const vodUrl = (base: string, u: string, p: string, id: string, ext: stri
   `${base}/movie/${enc(u)}/${enc(p)}/${enc(id)}.${ext}`;
 export const seriesUrl = (base: string, u: string, p: string, id: string, ext: string) =>
   `${base}/series/${enc(u)}/${enc(p)}/${enc(id)}.${ext}`;
+
+// ------------------------------------------------------------------ guia de programacion (EPG)
+
+/** Un programa de la guia. Horas en milisegundos (epoch). */
+export interface Program {
+  title: string;
+  description: string;
+  start: number;
+  end: number;
+}
+
+/** Proximos programas de un canal (get_short_epg), ordenados; [] si el canal no tiene guia. */
+export async function shortEpg(base: string, user: string, pass: string, streamId: string, limit: number): Promise<Program[]> {
+  const url = api(base, user, pass, 'get_short_epg') + `&stream_id=${enc(streamId)}&limit=${limit}`;
+  let body: string;
+  try {
+    body = (await httpGet(url, 20000)).trim();
+  } catch (e: any) {
+    throw new ApiError(ErrKind.NETWORK, 'Error de red: ' + (e && e.message ? e.message : e));
+  }
+  return parseEpg(body);
+}
+
+export function parseEpg(body: string): Program[] {
+  if (!body || body[0] !== '{') {
+    return [];
+  }
+  let list: any;
+  try {
+    list = JSON.parse(body).epg_listings;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(list)) {
+    return [];
+  }
+  const out: Program[] = [];
+  for (const o of list) {
+    if (!o || typeof o !== 'object') {
+      continue;
+    }
+    const p: Program = {
+      title: b64(str(o, 'title')),
+      description: b64(str(o, 'description')),
+      start: intOr(str(o, 'start_timestamp'), 0) * 1000,
+      end: intOr(str(o, 'stop_timestamp') || str(o, 'end_timestamp'), 0) * 1000,
+    };
+    if (p.title && p.start > 0 && p.end > p.start) {
+      out.push(p);
+    }
+  }
+  return out.sort((a, b) => a.start - b.start);
+}
+
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
+
+/** Base64 -> texto UTF-8 (sin atob/TextDecoder, que no estan en todos los motores). Si no es base64, igual. */
+export function b64(s: string): string {
+  if (!s) {
+    return s;
+  }
+  const bytes: number[] = [];
+  let buf = 0;
+  let bits = 0;
+  let n = 0;
+  let pad = false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '=') {
+      pad = true;
+      continue;
+    }
+    if (c === ' ' || c === '\n' || c === '\r' || c === '\t') {
+      continue;
+    }
+    let v = B64.indexOf(c);
+    if (v < 0) {
+      v = c === '-' ? 62 : c === '_' ? 63 : -1;
+    }
+    if (v < 0 || pad) {
+      return s;
+    }
+    n++;
+    buf = ((buf << 6) | v) & 0xffffff;
+    bits += 6;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((buf >> bits) & 0xff);
+    }
+  }
+  if (n % 4 === 1) {
+    return s;
+  }
+  // UTF-8 estricto: una secuencia invalida significa que no era base64 de verdad
+  let out = '';
+  for (let i = 0; i < bytes.length; ) {
+    const b0 = bytes[i];
+    let cp: number;
+    let len: number;
+    if (b0 < 0x80) {
+      cp = b0;
+      len = 1;
+    } else if (b0 >= 0xc2 && b0 < 0xe0) {
+      cp = b0 & 0x1f;
+      len = 2;
+    } else if (b0 >= 0xe0 && b0 < 0xf0) {
+      cp = b0 & 0x0f;
+      len = 3;
+    } else if (b0 >= 0xf0 && b0 < 0xf5) {
+      cp = b0 & 0x07;
+      len = 4;
+    } else {
+      return s;
+    }
+    for (let k = 1; k < len; k++) {
+      const b = bytes[i + k];
+      if (b === undefined || (b & 0xc0) !== 0x80) {
+        return s;
+      }
+      cp = (cp << 6) | (b & 0x3f);
+    }
+    if (cp < 0x20 && cp !== 10 && cp !== 13 && cp !== 9) {
+      return s;
+    }
+    out += String.fromCodePoint(cp);
+    i += len;
+  }
+  return out.trim();
+}
