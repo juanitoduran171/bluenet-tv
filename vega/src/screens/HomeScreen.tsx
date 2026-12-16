@@ -735,6 +735,7 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
             </Text>
           ) : live ? (
             <FlatList
+              key={'live' + loadedCat /* otra categoria: lista nueva, desde arriba (si no, queda desplazada y vacia) */}
               data={shown}
               keyExtractor={(it, i) => it.id + ':' + i}
               renderItem={({item, index}) => (
@@ -751,7 +752,7 @@ export function HomeScreen({active, resume, onOpenSeries, onOpenMovie, onPlay, o
             />
           ) : (
             <FlatList
-              key={'grid' + kindKey + cols}
+              key={'grid' + kindKey + cols + ':' + loadedCat}
               data={shown}
               numColumns={cols}
               keyExtractor={(it, i) => it.id + ':' + i}
