@@ -1,4 +1,4 @@
-import {line as epgLine, useEpg} from '../lib/epg';
+import {nowLine as epgLine, useEpg} from '../lib/epg';
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ActivityIndicator, BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View, findNodeHandle} from 'react-native';
 import {TVFocusGuideView, useTVEventHandler} from '@amazon-devices/react-native-kepler';

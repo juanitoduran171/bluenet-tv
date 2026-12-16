@@ -120,6 +120,12 @@ export function line(id: string): string | null {
   return parts.length ? parts.join('   |   ') : null;
 }
 
+/** Linea corta para listas: solo el programa actual con su horario (el siguiente se ve al abrir el canal). */
+export function nowLine(id: string): string | null {
+  const p = now(id);
+  return p ? `${p.title}  ${hours(p)}` : null;
+}
+
 export function clearEpg() {
   cache.clear();
 }

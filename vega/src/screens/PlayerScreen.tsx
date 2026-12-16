@@ -53,7 +53,7 @@ const fmt = (sec: number) => {
 function PanelRow(p: {st: Stream; n: number; current: boolean; preferred: boolean; onFocus: () => void; onPress: () => void}) {
   const [f, setF] = useState(false);
   Epg.useEpg(p.st.type === Kind.LIVE ? p.st.id : null);
-  const guide = p.st.type === Kind.LIVE ? Epg.line(p.st.id) : null;
+  const guide = p.st.type === Kind.LIVE ? Epg.nowLine(p.st.id) : null;
   return (
     <Pressable
       onFocus={() => {
