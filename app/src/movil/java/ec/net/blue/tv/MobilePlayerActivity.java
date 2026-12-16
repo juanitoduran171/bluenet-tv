@@ -95,6 +95,11 @@ public class MobilePlayerActivity extends Activity {
     private LinearLayout below;
     private TextView title;
     private TextView subtitle;
+    private LinearLayout epgBox;     // guia (EPG) del canal en vivo, debajo del titulo
+    private TextView epgNow;
+    private ProgressBar epgBar;
+    private TextView epgDesc;
+    private TextView epgNext;
     private ListView list;
     private QueueAdapter adapter;
 
@@ -560,6 +565,32 @@ public class MobilePlayerActivity extends Activity {
         subtitle = MobileUi.text(c, 13, Ui.MUTED);
         subtitle.setPadding(Ui.dp(c, 16), Ui.dp(c, 2), Ui.dp(c, 16), Ui.dp(c, 10));
         below.addView(subtitle);
+        epgBox = new LinearLayout(c);
+        epgBox.setOrientation(LinearLayout.VERTICAL);
+        epgBox.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), Ui.dp(c, 10));
+        epgBox.setVisibility(View.GONE);
+        epgNow = MobileUi.text(c, 15, Ui.TEXT);
+        epgNow.setSingleLine(true);
+        epgNow.setEllipsize(TextUtils.TruncateAt.END);
+        epgBox.addView(epgNow);
+        epgBar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
+        epgBar.setMax(1000);
+        LinearLayout.LayoutParams ebl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 4));
+        ebl.topMargin = Ui.dp(c, 6);
+        ebl.bottomMargin = Ui.dp(c, 4);
+        epgBox.addView(epgBar, ebl);
+        epgDesc = MobileUi.text(c, 13, Ui.MUTED);
+        epgDesc.setMaxLines(3);
+        epgDesc.setEllipsize(TextUtils.TruncateAt.END);
+        epgBox.addView(epgDesc);
+        epgNext = MobileUi.text(c, 13, Ui.MUTED);
+        epgNext.setSingleLine(true);
+        epgNext.setEllipsize(TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams enl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        enl.topMargin = Ui.dp(c, 4);
+        epgBox.addView(epgNext, enl);
+        below.addView(epgBox);
         below.addView(MobileUi.divider(c));
 
         adapter = new QueueAdapter();
@@ -681,6 +712,48 @@ public class MobilePlayerActivity extends Activity {
         }
     }
 
+    /** Programa actual (con avance y descripcion) y siguiente del canal en vivo; nada si no tiene guia. */
+    private void showEpg() {
+        Stream s = queue.get(index);
+        XtreamClient.Program now = s.live ? Epg.now(s.id) : null;
+        XtreamClient.Program next = s.live ? Epg.next(s.id) : null;
+        ctrlTitle.setText(now != null ? s.name + "   ·   " + now.title : s.name);
+        if (now == null && next == null) {
+            epgBox.setVisibility(View.GONE);
+            return;
+        }
+        epgBox.setVisibility(View.VISIBLE);
+        if (now != null) {
+            epgNow.setText("Ahora: " + now.title + "   " + Epg.hours(now));
+            epgBar.setProgress(Math.round(Epg.progress(now) * 1000));
+            epgDesc.setText(now.description);
+        }
+        epgNow.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        epgBar.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        epgDesc.setVisibility(now != null && now.description.length() > 0 ? View.VISIBLE : View.GONE);
+        epgNext.setText(next != null ? "Después: " + Epg.startTime(next) + "   " + next.title : "");
+        epgNext.setVisibility(next != null ? View.VISIBLE : View.GONE);
+    }
+
+    /** Llega la guia (de este canal o de la lista): repinta; cada 30 s avanza la barra del programa. */
+    private final Epg.Listener epgListener = new Epg.Listener() {
+        @Override
+        public void onEpg() {
+            if (queue == null || queue.isEmpty() || epgBox == null) {
+                return;
+            }
+            showEpg();
+            adapter.notifyDataSetChanged();
+        }
+    };
+    private final Runnable epgTick = new Runnable() {
+        @Override
+        public void run() {
+            epgListener.onEpg();
+            h.postDelayed(this, 30000);
+        }
+    };
+
     private void refreshTexts() {
         Stream s = queue.get(index);
         title.setText(s.name);
@@ -692,6 +765,7 @@ public class MobilePlayerActivity extends Activity {
         } else {
             subtitle.setText("Película");
         }
+        showEpg();
         liveBadge.setVisibility(s.live ? View.VISIBLE : View.GONE);
         timeText.setVisibility(s.live ? View.GONE : View.VISIBLE);
         seek.setVisibility(s.live ? View.INVISIBLE : View.VISIBLE);
@@ -901,6 +975,9 @@ public class MobilePlayerActivity extends Activity {
     @Override
     protected void onStart() {
         super.onStart();
+        Epg.addListener(epgListener);
+        h.removeCallbacks(epgTick);
+        h.postDelayed(epgTick, 30000);
         if (stoppedInBackground && player == null) {
             // volvio a la app con una pelicula/episodio: sigue donde quedo
             stoppedInBackground = false;
@@ -914,6 +991,7 @@ public class MobilePlayerActivity extends Activity {
     protected void onStop() {
         super.onStop();
         h.removeCallbacksAndMessages(null);
+        Epg.removeListener(epgListener);
         if (orientationWatch != null) {
             orientationWatch.disable();
         }
@@ -979,13 +1057,21 @@ public class MobilePlayerActivity extends Activity {
                 LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(Ui.dp(c, 64), Ui.dp(c, 48));
                 ll.leftMargin = Ui.dp(c, 10);
                 row.addView(logo, ll);
+                LinearLayout texts = new LinearLayout(c);
+                texts.setOrientation(LinearLayout.VERTICAL);
                 TextView name = MobileUi.text(c, 15, Ui.TEXT);
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
+                texts.addView(name);
+                TextView guide = MobileUi.text(c, 12, Ui.MUTED); // EPG: actual y dos siguientes
+                guide.setSingleLine(true);
+                guide.setEllipsize(TextUtils.TruncateAt.END);
+                guide.setVisibility(View.GONE);
+                texts.addView(guide);
                 LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 nl.leftMargin = Ui.dp(c, 12);
-                row.addView(name, nl);
-                row.setTag(new View[]{num, logo, name});
+                row.addView(texts, nl);
+                row.setTag(new View[]{num, logo, name, guide});
             } else {
                 row = (LinearLayout) convert;
             }
@@ -1000,6 +1086,9 @@ public class MobilePlayerActivity extends Activity {
             ImageView logo = (ImageView) v[1];
             logo.setVisibility(st.icon.length() > 0 ? View.VISIBLE : View.GONE);
             ImageLoader.load(logo, st.icon, Ui.dp(c, 64));
+            String g = st.live ? Epg.line(st.id) : null;
+            ((TextView) v[3]).setText(g == null ? "" : g);
+            v[3].setVisibility(g == null ? View.GONE : View.VISIBLE);
             return row;
         }
     }
