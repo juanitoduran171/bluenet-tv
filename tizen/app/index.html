@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=1920, user-scalable=no">
+    <title>BLUEnet TV</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- APIs de Samsung (AVPlay, red); en el navegador de la PC no existen y la app usa sustitutos -->
+    <script src="$WEBAPIS/webapis/webapis.js"></script>
+</head>
+<body>
+    <!-- el video de AVPlay se dibuja detras de la pagina, en este rectangulo -->
+    <object id="av-player" type="application/avplayer"></object>
+    <div id="root"></div>
+    <script src="js/app.js"></script>
+</body>
+</html>
