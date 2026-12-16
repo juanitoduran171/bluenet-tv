@@ -369,6 +369,143 @@ public final class XtreamClient {
         return out;
     }
 
+    // ------------------------------------------------------------------ guia de programacion (EPG)
+
+    /** Un programa de la guia. Horas en milisegundos (epoch, UTC). */
+    public static final class Program {
+        public String title = "";
+        public String description = "";
+        public long start;
+        public long end;
+    }
+
+    /**
+     * Proximos programas de un canal (get_short_epg): el actual y los siguientes, ordenados por hora.
+     * Lista vacia si el canal no tiene guia. El panel manda titulo y descripcion en base64.
+     */
+    public static List<Program> shortEpg(String base, String user, String pass, String streamId, int limit)
+            throws ApiException {
+        String url = api(base, user, pass, "get_short_epg", null) + "&stream_id=" + enc(streamId)
+                + "&limit=" + limit;
+        String body;
+        try {
+            body = httpGet(url, 10000, 20000).trim();
+        } catch (IOException e) {
+            throw new ApiException(ApiException.KIND_NETWORK, "Error de red: " + e.getMessage());
+        }
+        return parseEpg(body);
+    }
+
+    static List<Program> parseEpg(String body) {
+        List<Program> out = new ArrayList<Program>();
+        if (body == null || body.length() == 0 || body.charAt(0) != '{') {
+            return out;
+        }
+        JSONArray arr;
+        try {
+            arr = new JSONObject(body).optJSONArray("epg_listings");
+        } catch (JSONException e) {
+            return out;
+        }
+        if (arr == null) {
+            return out;
+        }
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) {
+                continue;
+            }
+            Program p = new Program();
+            p.title = b64(str(o, "title"));
+            p.description = b64(str(o, "description"));
+            p.start = parseLongSafe(str(o, "start_timestamp")) * 1000L;
+            p.end = parseLongSafe(firstNonEmpty(str(o, "stop_timestamp"), str(o, "end_timestamp"))) * 1000L;
+            if (p.title.length() == 0 || p.start <= 0 || p.end <= p.start) {
+                continue;
+            }
+            out.add(p);
+        }
+        java.util.Collections.sort(out, new java.util.Comparator<Program>() {
+            @Override
+            public int compare(Program a, Program b) {
+                return a.start < b.start ? -1 : a.start > b.start ? 1 : 0;
+            }
+        });
+        return out;
+    }
+
+    private static String firstNonEmpty(String a, String b) {
+        return a.length() > 0 ? a : b;
+    }
+
+    /** Decodifica base64 (UTF-8); si el texto no esta en base64 lo devuelve tal cual. */
+    static String b64(String s) {
+        if (s.length() == 0) {
+            return s;
+        }
+        try {
+            byte[] raw = decodeBase64(s);
+            String t = new String(raw, "UTF-8").trim();
+            // un texto comun que por casualidad "decodifica" da caracteres de control: lo dejamos igual
+            for (int i = 0; i < t.length(); i++) {
+                char c = t.charAt(i);
+                if (c == 0xFFFD || (c < 0x20 && c != '\n' && c != '\r' && c != '\t')) {
+                    return s;
+                }
+            }
+            return t;
+        } catch (IllegalArgumentException e) {
+            return s;
+        } catch (java.io.UnsupportedEncodingException e) {
+            return s;
+        }
+    }
+
+    /** Base64 estandar (ignora espacios y saltos de linea). java.util.Base64 no existe antes de Android 8. */
+    static byte[] decodeBase64(String s) {
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(s.length() * 3 / 4);
+        int buf = 0;
+        int bits = 0;
+        int n = 0;
+        boolean pad = false;
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            int v;
+            if (c >= 'A' && c <= 'Z') {
+                v = c - 'A';
+            } else if (c >= 'a' && c <= 'z') {
+                v = c - 'a' + 26;
+            } else if (c >= '0' && c <= '9') {
+                v = c - '0' + 52;
+            } else if (c == '+' || c == '-') {
+                v = 62;
+            } else if (c == '/' || c == '_') {
+                v = 63;
+            } else if (c == '=') {
+                pad = true;
+                continue;
+            } else if (c == ' ' || c == '\n' || c == '\r' || c == '\t') {
+                continue;
+            } else {
+                throw new IllegalArgumentException("no es base64");
+            }
+            if (pad) {
+                throw new IllegalArgumentException("no es base64");
+            }
+            n++;
+            buf = (buf << 6) | v;
+            bits += 6;
+            if (bits >= 8) {
+                bits -= 8;
+                out.write((buf >> bits) & 0xFF);
+            }
+        }
+        if (n % 4 == 1) {
+            throw new IllegalArgumentException("no es base64");
+        }
+        return out.toByteArray();
+    }
+
     // ------------------------------------------------------------------ URLs de reproduccion
 
     public static String liveUrl(String base, String user, String pass, String streamId, String ext) {

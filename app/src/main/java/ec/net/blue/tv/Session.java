@@ -89,6 +89,7 @@ final class Session {
 
     /** Cerrar sesion: olvida la clave y el servidor verificado, conserva usuario y servidor escritos. */
     static void logout(Context c) {
+        Epg.clear();
         pass = "";
         base = null;
         lastChanId = "";

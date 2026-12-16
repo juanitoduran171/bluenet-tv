@@ -128,13 +128,36 @@ public class MobileHomeActivity extends Activity {
         }
         ui.removeCallbacks(netTick);
         ui.post(netTick);
+        Epg.addListener(epgListener);
+        ui.removeCallbacks(epgTick);
+        ui.postDelayed(epgTick, 60000);
+        epgListener.onEpg(); // al volver del reproductor, programas al dia
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         ui.removeCallbacks(netTick);
+        ui.removeCallbacks(epgTick);
+        Epg.removeListener(epgListener);
     }
+
+    /** Llega la guia de canales a la vista, o cambia el programa en curso: se repinta la lista. */
+    private final Epg.Listener epgListener = new Epg.Listener() {
+        @Override
+        public void onEpg() {
+            if (chanAdapter != null) {
+                chanAdapter.notifyDataSetChanged();
+            }
+        }
+    };
+    private final Runnable epgTick = new Runnable() {
+        @Override
+        public void run() {
+            epgListener.onEpg();
+            ui.postDelayed(this, 60000);
+        }
+    };
 
     @Override
     protected void onDestroy() {
@@ -932,19 +955,31 @@ public class MobileHomeActivity extends Activity {
                 int p = Ui.dp(c, 4);
                 logo.setPadding(p, p, p, p);
                 row.addView(logo, new LinearLayout.LayoutParams(Ui.dp(c, 72), Ui.dp(c, 54)));
+                LinearLayout texts = new LinearLayout(c);
+                texts.setOrientation(LinearLayout.VERTICAL);
                 TextView name = MobileUi.text(c, 16, Ui.TEXT);
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
+                texts.addView(name);
+                // guia (EPG): solo el programa actual (por espacio); el siguiente se ve al abrir el canal
+                TextView guide = MobileUi.text(c, 13, Ui.MUTED);
+                guide.setSingleLine(true);
+                guide.setEllipsize(TextUtils.TruncateAt.END);
+                guide.setVisibility(View.GONE);
+                texts.addView(guide);
                 LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 nl.leftMargin = Ui.dp(c, 14);
-                row.addView(name, nl);
-                row.setTag(new View[]{logo, name});
+                row.addView(texts, nl);
+                row.setTag(new View[]{logo, name, guide});
             } else {
                 row = (LinearLayout) convert;
             }
             View[] v = (View[]) row.getTag();
             Stream st = shown.get(i);
             ((TextView) v[1]).setText(st.name);
+            String g = Epg.nowLine(st.id);
+            ((TextView) v[2]).setText(g == null ? "" : g);
+            v[2].setVisibility(g == null ? View.GONE : View.VISIBLE);
             ImageLoader.load((ImageView) v[0], st.icon, Ui.dp(c, 72));
             return row;
         }

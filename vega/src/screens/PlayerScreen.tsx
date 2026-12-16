@@ -1,3 +1,4 @@
+import * as Epg from '../lib/epg';
 import React, {useCallback, useEffect, useRef, useState} from 'react';
 import {ActivityIndicator, BackHandler, FlatList, Image, Pressable, StyleSheet, Text, View} from 'react-native';
 import {useTVEventHandler} from '@amazon-devices/react-native-kepler';
@@ -51,6 +52,8 @@ const fmt = (sec: number) => {
 
 function PanelRow(p: {st: Stream; n: number; current: boolean; preferred: boolean; onFocus: () => void; onPress: () => void}) {
   const [f, setF] = useState(false);
+  Epg.useEpg(p.st.type === Kind.LIVE ? p.st.id : null);
+  const guide = p.st.type === Kind.LIVE ? Epg.nowLine(p.st.id) : null;
   return (
     <Pressable
       onFocus={() => {
@@ -63,9 +66,16 @@ function PanelRow(p: {st: Stream; n: number; current: boolean; preferred: boolea
       style={[s.prow, f ? s.focused : s.idle]}>
       <Text style={s.pnum}>{p.n}</Text>
       <View style={s.plogo}>{p.st.icon ? <Image source={{uri: p.st.icon}} style={s.fill} resizeMode="contain" /> : null}</View>
-      <Text numberOfLines={1} style={[s.pname, p.current && !f && s.pcurrent]}>
-        {p.st.name}
-      </Text>
+      <View style={s.ptexts}>
+        <Text numberOfLines={1} style={[s.pname, p.current && !f && s.pcurrent]}>
+          {p.st.name}
+        </Text>
+        {guide ? (
+          <Text numberOfLines={1} style={[s.pguide, f && s.pguideOn]}>
+            {guide}
+          </Text>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
@@ -99,6 +109,10 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
 
   const current = queue[idx];
   const live = current.type === Kind.LIVE;
+  // guia del canal en vivo: se repinta al llegar y cada 30 s (avance del programa)
+  Epg.useEpg(live ? current.id : null, 30000);
+  const epgNow = live ? Epg.now(current.id) : null;
+  const epgNext = live ? Epg.next(current.id) : null;
   // Vega no puede saltar en MKV (el reproductor del sistema rechaza el salto): no se ofrece y se avisa.
   const noSeek = !live && (current.ext || '').toLowerCase() === 'mkv';
   const [seekMsg, setSeekMsg] = useState(false);
@@ -578,6 +592,29 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
           <Text style={s.title} numberOfLines={1}>
             {current.name}
           </Text>
+          {live && epgNow ? (
+            <>
+              <View style={s.epgRow}>
+                <Text style={[s.epgNow, s.flex1]} numberOfLines={1}>
+                  {'Ahora: ' + epgNow.title}
+                </Text>
+                <Text style={[s.epgNow, s.epgHours]}>{Epg.hours(epgNow)}</Text>
+              </View>
+              {epgNow.description ? (
+                <Text style={s.epgDesc} numberOfLines={2}>
+                  {epgNow.description}
+                </Text>
+              ) : null}
+              <View style={s.bar}>
+                <View style={[s.barFill, {width: `${Math.round(Epg.progress(epgNow) * 100)}%`}]} />
+              </View>
+            </>
+          ) : null}
+          {live && epgNext ? (
+            <Text style={s.epgNext} numberOfLines={1}>
+              {'Después: ' + Epg.startTime(epgNext) + '   ' + epgNext.title}
+            </Text>
+          ) : null}
           <Text style={s.info}>
             {live
               ? 'EN VIVO   •   ↑ ↓ cambiar canal   •   OK: lista de canales'
@@ -670,6 +707,15 @@ const s = StyleSheet.create({
   idle: {backgroundColor: 'transparent'},
   pnum: {width: 56, color: C.muted, fontSize: 20, textAlign: 'right'},
   plogo: {width: 64, height: 52, marginLeft: 14, borderRadius: 8, backgroundColor: C.logoBg, padding: 3},
-  pname: {color: C.text, fontSize: 24, marginLeft: 16, flex: 1},
+  ptexts: {marginLeft: 16, flex: 1},
+  pname: {color: C.text, fontSize: 24},
+  pguide: {color: C.muted, fontSize: 17, marginTop: 2},
+  pguideOn: {color: C.text},
+  epgRow: {flexDirection: 'row', alignItems: 'center'},
+  flex1: {flex: 1},
+  epgNow: {color: C.text, fontSize: 28, marginTop: 8},
+  epgHours: {marginLeft: 24},
+  epgDesc: {color: C.muted, fontSize: 21, marginTop: 4},
+  epgNext: {color: C.muted, fontSize: 22, marginTop: 6},
   pcurrent: {color: C.accentLight},
 });

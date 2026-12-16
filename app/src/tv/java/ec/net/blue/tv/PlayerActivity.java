@@ -63,6 +63,11 @@ public class PlayerActivity extends Activity {
     private View overlay;
     private TextView title;
     private TextView info;
+    private LinearLayout epgNowRow;
+    private TextView epgNow;       // "Ahora: programa"
+    private TextView epgHours;     // "20:00 – 21:00" (aparte, para que no se corte)
+    private TextView epgDesc;      // descripcion del programa actual
+    private TextView epgNext;      // "Después: 21:00  programa"
     private ProgressBar bar;
     private ProgressBar spinner;
     private TextView status;       // "Cargando..." bajo el indicador
@@ -261,7 +266,21 @@ public class PlayerActivity extends Activity {
         buildPlayer();
         play();
         h.postDelayed(idleCheck, 30000);
+        Epg.addListener(epgListener);
     }
+
+    /** Llego la guia de un canal: repinta la barra (si esta a la vista) y la lista de canales. */
+    private final Epg.Listener epgListener = new Epg.Listener() {
+        @Override
+        public void onEpg() {
+            if (overlay != null && overlay.getVisibility() == View.VISIBLE && player != null) {
+                updateInfo();
+            }
+            if (panelVisible()) {
+                chanAdapter.notifyDataSetChanged();
+            }
+        }
+    };
 
     private void buildPlayer() {
         DefaultHttpDataSource.Factory http = new DefaultHttpDataSource.Factory()
@@ -348,10 +367,54 @@ public class PlayerActivity extends Activity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         panel.addView(title);
 
+        // guia (EPG) del canal en vivo: programa actual con su avance y el siguiente
+        // fila "Ahora": el titulo se corta si es largo, el horario siempre se ve completo
+        epgNowRow = new LinearLayout(this);
+        epgNowRow.setOrientation(LinearLayout.HORIZONTAL);
+        epgNowRow.setVisibility(View.GONE);
+        epgNow = new TextView(this);
+        epgNow.setTextColor(Ui.TEXT);
+        epgNow.setTextSize(19);
+        epgNow.setSingleLine(true);
+        epgNow.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        epgNowRow.addView(epgNow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        epgHours = new TextView(this);
+        epgHours.setTextColor(Ui.TEXT);
+        epgHours.setTextSize(19);
+        epgHours.setSingleLine(true);
+        LinearLayout.LayoutParams ehl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ehl.leftMargin = Ui.dp(this, 20);
+        epgNowRow.addView(epgHours, ehl);
+        LinearLayout.LayoutParams enl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        enl.topMargin = Ui.dp(this, 6);
+        panel.addView(epgNowRow, enl);
+        epgDesc = new TextView(this);
+        epgDesc.setTextColor(Ui.MUTED);
+        epgDesc.setTextSize(15);
+        epgDesc.setMaxLines(2);
+        epgDesc.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        epgDesc.setVisibility(View.GONE);
+        panel.addView(epgDesc);
+        epgNext = new TextView(this);
+        epgNext.setTextColor(Ui.MUTED);
+        epgNext.setTextSize(16);
+        epgNext.setSingleLine(true);
+        epgNext.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        epgNext.setVisibility(View.GONE);
+        LinearLayout.LayoutParams exl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        exl.topMargin = Ui.dp(this, 4);
+        panel.addView(epgNext, exl);
+
         info = new TextView(this);
         info.setTextColor(Ui.MUTED);
         info.setTextSize(16);
-        panel.addView(info);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        il.topMargin = Ui.dp(this, 6);
+        panel.addView(info, il);
 
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         bar.setMax(1000);
@@ -690,7 +753,7 @@ public class PlayerActivity extends Activity {
                 row.setPadding(Ui.dp(PlayerActivity.this, 8), Ui.dp(PlayerActivity.this, 4),
                         Ui.dp(PlayerActivity.this, 8), Ui.dp(PlayerActivity.this, 4));
                 row.setLayoutParams(new AbsListView.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(PlayerActivity.this, 56)));
+                        ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(PlayerActivity.this, 62)));
                 row.setBackground(Ui.states(Ui.rect(PlayerActivity.this, Ui.ACCENT, 10, 0, 0),
                         Ui.rect(PlayerActivity.this, Ui.ACCENT, 10, 0, 0), Ui.transparent()));
                 TextView num = new TextView(PlayerActivity.this);
@@ -708,15 +771,25 @@ public class PlayerActivity extends Activity {
                         Ui.dp(PlayerActivity.this, 44), Ui.dp(PlayerActivity.this, 44));
                 ll.leftMargin = Ui.dp(PlayerActivity.this, 10);
                 row.addView(logo, ll);
+                LinearLayout texts = new LinearLayout(PlayerActivity.this);
+                texts.setOrientation(LinearLayout.VERTICAL);
                 TextView name = new TextView(PlayerActivity.this);
                 name.setTextSize(17);
                 name.setSingleLine(true);
                 name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                texts.addView(name);
+                TextView now = new TextView(PlayerActivity.this); // programa en curso (EPG)
+                now.setTextSize(13);
+                now.setTextColor(Ui.textColors(Ui.TEXT, Ui.MUTED));
+                now.setSingleLine(true);
+                now.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                now.setVisibility(View.GONE);
+                texts.addView(now);
                 LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0,
                         ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 nl.leftMargin = Ui.dp(PlayerActivity.this, 12);
-                row.addView(name, nl);
-                row.setTag(new View[]{num, logo, name});
+                row.addView(texts, nl);
+                row.setTag(new View[]{num, logo, name, now});
             } else {
                 row = (LinearLayout) convert;
             }
@@ -728,6 +801,14 @@ public class PlayerActivity extends Activity {
             // el canal que se esta viendo, resaltado
             name.setTextColor(Ui.textColors(Ui.TEXT, i == index ? Ui.ACCENT_LIGHT : Ui.TEXT));
             ImageLoader.load((ImageView) v[1], st.icon, 96);
+            TextView now = (TextView) v[3];
+            String guide = st.live ? Epg.line(st.id) : null;
+            if (guide != null) {
+                now.setText(guide);
+                now.setVisibility(View.VISIBLE);
+            } else {
+                now.setVisibility(View.GONE);
+            }
             return row;
         }
     }
@@ -807,13 +888,47 @@ public class PlayerActivity extends Activity {
             }
             sb.append("   •   ↑ ↓ cambiar canal   •   OK: lista de canales");
             info.setText(sb.toString());
+            showEpg();
             return;
         }
         long pos = player.getCurrentPosition();
         long dur = player.getDuration();
+        hideEpg();
         info.setText((player.isPlaying() ? "Reproduciendo" : "Pausado") + "   " + fmt(pos) + " / " + fmt(dur)
                 + "   •   ← → adelantar / retroceder");
         bar.setProgress(dur > 0 ? (int) (pos * 1000L / dur) : 0);
+    }
+
+    /** Programa actual (con su avance en la barra) y siguiente del canal en vivo; nada si no hay guia. */
+    private void showEpg() {
+        String id = queue.get(index).id;
+        XtreamClient.Program now = Epg.now(id);
+        XtreamClient.Program next = Epg.next(id);
+        if (now != null) {
+            epgNow.setText("Ahora: " + now.title);
+            epgHours.setText(Epg.hours(now));
+            epgNowRow.setVisibility(View.VISIBLE);
+            epgDesc.setText(now.description);
+            epgDesc.setVisibility(now.description.length() > 0 ? View.VISIBLE : View.GONE);
+            bar.setProgress(Math.round(Epg.progress(now) * 1000));
+            bar.setVisibility(View.VISIBLE);
+        } else {
+            epgNowRow.setVisibility(View.GONE);
+            epgDesc.setVisibility(View.GONE);
+            bar.setVisibility(View.GONE);
+        }
+        if (next != null) {
+            epgNext.setText("Después: " + Epg.startTime(next) + "   " + next.title);
+            epgNext.setVisibility(View.VISIBLE);
+        } else {
+            epgNext.setVisibility(View.GONE);
+        }
+    }
+
+    private void hideEpg() {
+        epgNowRow.setVisibility(View.GONE);
+        epgDesc.setVisibility(View.GONE);
+        epgNext.setVisibility(View.GONE);
     }
 
     private static String fmt(long ms) {
@@ -951,6 +1066,7 @@ public class PlayerActivity extends Activity {
     protected void onStop() {
         super.onStop();
         h.removeCallbacksAndMessages(null);
+        Epg.removeListener(epgListener);
         if (stillDialog != null) {
             stillDialog.setOnDismissListener(null);
             stillDialog.dismiss();

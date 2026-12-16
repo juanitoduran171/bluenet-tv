@@ -16,12 +16,26 @@ en la UI normal. Todo el texto de la app está en español.
   - Reproductor: ExoPlayer (Media3 1.11.1) + `org.jellyfin.media3:media3-ffmpeg-decoder` (audio AC3/MP2/DTS) +
     `io.github.anilbeesetti:nextlib-media3ext` (VIDEO por software, solo si el usuario activa "Decodificación por
     software" en Cuenta; necesario para canales MPEG-2 en celulares: Android solo habilita su MPEG-2 en TV).
-  - Servidor fijo en `Config.SERVER`. Versión actual 2.15 (versionCode 18).
+  - Servidor fijo en `Config.SERVER`. Versión actual 2.16 (versionCode 19).
   - Firma: `app/bluenet.keystore`, alias `bluenet`, clave `bluenet2026`. Usar SIEMPRE esta llave.
 - `vega/` — **Vega OS / Fire TV** (React Native 0.83, SDK Vega 2.0.x, `manifest.toml` con min/target OS 2.0).
   - Reproductor W3C (`@amazon-devices/react-native-w3cmedia`), en vivo como MPEG-TS directo (`.ts`).
   - Red: `@amazon-devices/keplerscript-netmgr-lib`; almacenamiento: async-storage de amazon-devices.
   - Navegación propia por pila en `src/App.tsx` (pantallas en `src/screens`, lógica en `src/lib`).
+- `tizen/` — **TV Samsung (Tizen)**, app web (TypeScript sin framework, `esbuild` → `app/js/app.js`).
+  - Reutiliza de Vega `xtream.ts`, `adult.ts` y `sha256.ts` (imports `../../vega/src/lib/...`); sesión y control
+    parental en `localStorage` (`src/store.ts`). Video con AVPlay (`src/player.ts`), que dibuja DETRÁS de la página:
+    mientras se reproduce, `body.playing` oculta las pantallas de atrás (si no, solo se oye el audio).
+  - Probar en la PC: `python3 tizen/dev_server.py` y abrir `http://localhost:8765/index.html?server=local`
+    (API simulada de `tools/mock_xtream.py`; el video solo funciona en TV/emulador).
+  - Instalable: `tizen/build_wgt.sh` → `tizen/BLUEnet-TV.wgt` firmado con el perfil "BLUEnet". Los TV Samsung (y el
+    emulador Tizen 10) exigen certificado de Samsung con el DUID de cada TV: `samsung_cert.py login` (la persona inicia
+    sesión con su cuenta Samsung en el navegador) y `samsung_cert.py create --duid <DUID> [--duid ...]`.
+    Claves y contraseñas en `~/tools/tizen-studio-data/keystore/samsung` (fuera del repo); el certificado de AUTOR no
+    debe perderse ni cambiarse (si cambia, los TV no aceptan la actualización).
+  - Herramientas: `~/tools/tizen-studio` (CLI `tools/ide/bin/tizen`, `tools/sdb`, emulador `tools/emulator/bin/em-cli
+    launch -n T-samsung-10.0-x86_64`, DUID con `sdb shell 0 getduid`). TV real: Apps → 12345 → Developer mode con la IP
+    de la PC, luego `sdb connect <ip-tv>`.
 - `tools/` — `mock_xtream.py` (servidor Xtream simulado) y pruebas JVM del cliente Java.
 
 ## Funciones (ambas plataformas)
@@ -33,6 +47,10 @@ bloquea al salir de la app, recuperación con la clave de la cuenta), OK en vivo
 menú y errores para soporte, modo técnico oculto (7 toques al logo).
 Navegación del menú: al volver a categorías el cursor va a la categoría elegida; → siempre va al contenido;
 desde el contenido ↑ no sube a la barra (se llega desde la primera categoría o con ATRÁS; otro ATRÁS sale).
+Guía (EPG): `get_short_epg` por canal, en segundo plano y solo para los canales a la vista (sin pantalla de carga;
+`Epg.java`, `vega/src/lib/epg.ts`, `tizen/src/epg.ts`). Listas: Android TV muestra el actual y dos siguientes
+separados con `|`; móvil, Vega y Samsung solo el actual (por espacio). Barra del reproductor en vivo: "Ahora" (horario
+aparte, siempre completo), descripción, avance y "Después".
 TV apagada: en vivo, si el equipo pasa a segundo plano se vuelve al menú; tras 4 h sin tocar el control
 aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
 
@@ -73,7 +91,7 @@ aparece "¿Sigues viendo?" y a los 60 s vuelve al menú.
   - Capturas y teclas para probar sin tocar el control: `vega exec vda shell "inputd-cli button_press KEY_DOWN"`,
     `vega exec vda shell "gwsi-tool-screenshooter2 /tmp/shot.png"` y `vega device copy-from --source /tmp/shot.png --destination .`
   - El nombre de la red Wi-Fi no está disponible en Vega (permiso restringido): solo se muestra la señal.
-  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 15).
+  - Subir `build-number` en `manifest.toml` en cada envío a Live App Testing (actual: 16).
 - Icono: logotipo sin el anillo blanco, sobre fondo azul `#016FA5` (Android y Vega).
 - El servidor real (catv.blue.net.ec) solo es accesible desde la red del usuario; probar con cuenta de prueba
   que él proporcione (no guardar credenciales en el repo).

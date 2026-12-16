@@ -28,6 +28,24 @@ INFO = {
 VOD = {"10": [{"name": "Película A", "stream_id": 201, "stream_icon": "", "cover": "http://x/c.jpg", "rating": "7.5", "container_extension": "mkv", "category_id": "10"},
               {"name": "Película B", "stream_id": 202, "stream_icon": "http://x/b.jpg", "rating": None, "category_id": "10"}]}
 
+def short_epg(sid, limit):
+    """Guia simulada: programas de 30 min alrededor de la hora actual (titulo/descripcion en base64)."""
+    import base64, time
+    names = {"101": ["Noticias de la mañana", "Deportes al día", "Cine: La gran aventura", "Música en vivo"],
+             "102": ["Dibujos animados", "Documental: Galápagos", "Cocina fácil", "Telenovela"]}.get(str(sid))
+    if not names:
+        return {"epg_listings": []}
+    b = lambda t: base64.b64encode(t.encode()).decode()
+    t0 = int(time.time()) // 1800 * 1800
+    out = []
+    for i in range(limit):
+        st, en = t0 + i * 1800, t0 + (i + 1) * 1800
+        out.append({"id": str(i), "epg_id": "x", "title": b(names[i % len(names)]),
+                    "description": b("Descripción de " + names[i % len(names)] + "."), "lang": "es",
+                    "start": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(st)), "end": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(en)),
+                    "channel_id": "c" + str(sid), "start_timestamp": str(st), "stop_timestamp": str(en)})
+    return {"epg_listings": out}
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def send(self, code, body, ctype="application/json", headers=None):
@@ -75,6 +93,8 @@ class H(BaseHTTPRequestHandler):
                     "movie_data": {"name": "Película B"}}))
             return self.send(200, "[]")
         if act == "get_series_info": return self.send(200, json.dumps(INFO.get(q.get("series_id"), {"info": [], "episodes": []})))
+        if act == "get_short_epg":
+            return self.send(200, json.dumps(short_epg(q.get("stream_id"), int(q.get("limit") or 4))))
         if act == "get_live_streams":
             c = q.get("category_id"); return self.send(200, json.dumps(LIVE.get(c, []) if c else sum(LIVE.values(), [])))
         if act == "get_vod_streams":
