@@ -101,7 +101,7 @@ export function isConnected(): boolean {
   return navigator.onLine;
 }
 
-/** Algunos Tizen viejos (Chromium 56) no tienen AbortController: el cliente Xtream lo usa para los tiempos de espera. */
+/** Funciones que faltan en Tizen viejos (Chromium 56): AbortController (tiempos de espera) y String.padStart. */
 export function polyfills(): void {
   const w = window as any;
   if (typeof w.AbortController === 'undefined') {
@@ -110,6 +110,18 @@ export function polyfills(): void {
       this.abort = () => {
         this.signal.aborted = true;
       };
+    };
+  }
+  // String.padStart llego en Chrome 57: lo usa el SHA-256 del PIN parental
+  const sp = String.prototype as any;
+  if (!sp.padStart) {
+    sp.padStart = function (this: string, len: number, fill?: string) {
+      let s = String(this);
+      const f = fill === undefined ? ' ' : String(fill);
+      while (f.length > 0 && s.length < len) {
+        s = f + s;
+      }
+      return s.length > len && f.length > 1 ? s.slice(s.length - len) : s;
     };
   }
 }

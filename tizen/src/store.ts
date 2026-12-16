@@ -3,7 +3,7 @@ import {Auth} from '../../vega/src/lib/xtream';
 import {sha256} from '../../vega/src/lib/sha256';
 export {isAdult} from '../../vega/src/lib/adult';
 
-export const APP_VERSION = 'v2.15';
+export const APP_VERSION = 'v2.16';
 /** Servidor fijo: el cliente no lo ve. */
 export const SERVER = 'catv.blue.net.ec';
 

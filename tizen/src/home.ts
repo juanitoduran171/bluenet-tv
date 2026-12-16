@@ -12,6 +12,18 @@ import {describeNetwork, exitApp} from './platform';
 import {seriesScreen} from './series';
 import {Parental, Session, isAdult, logout} from './store';
 import {Screen, VList, button, dialog, h, img, push} from './ui';
+import * as Epg from './epg';
+
+/** Nombre del canal y, debajo, el programa actual (EPG) si el canal tiene guia. */
+export function chanTexts(s: X.Stream): HTMLElement {
+  const t = h('div', 'texts');
+  t.appendChild(h('div', 'name', s.name));
+  const g = s.type === X.Kind.LIVE ? Epg.nowLine(s.id) : null;
+  if (g) {
+    t.appendChild(h('div', 'guide', g));
+  }
+  return t;
+}
 
 type Area = 'top' | 'cats' | 'content';
 const ALL: X.Category = {id: '*', name: 'Todos'};
@@ -63,7 +75,7 @@ export function homeScreen(onLogout: () => void): Screen & {resumeLastChannel():
     const r = h('div', 'chan');
     r.appendChild(h('div', 'num', String(i + 1)));
     r.appendChild(img('clogo', s.icon));
-    r.appendChild(h('div', 'name', s.name));
+    r.appendChild(chanTexts(s));
     return r;
   });
   const grid = new VList<X.Stream>(440, 870, s => {
@@ -310,6 +322,14 @@ export function homeScreen(onLogout: () => void): Screen & {resumeLastChannel():
   }
 
   const netTimer = window.setInterval(() => (foot.textContent = describeNetwork()), 5000);
+  // guia: al llegar la de canales a la vista y cada minuto (cambia el programa en curso)
+  const repaintGuide = () => {
+    if (kind === X.Kind.LIVE && rows.items.length > 0) {
+      rows.refresh();
+    }
+  };
+  const stopEpg = Epg.listen(repaintGuide);
+  const epgTimer = window.setInterval(repaintGuide, 60000);
   foot.textContent = describeNetwork();
   selectKind(X.Kind.LIVE);
 
@@ -324,6 +344,8 @@ export function homeScreen(onLogout: () => void): Screen & {resumeLastChannel():
     },
     destroy() {
       clearInterval(netTimer);
+      clearInterval(epgTimer);
+      stopEpg();
       clearTimeout(loadTimer);
     },
     onKey(k) {

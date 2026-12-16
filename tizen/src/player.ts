@@ -7,6 +7,8 @@ import * as X from '../../vega/src/lib/xtream';
 import {Key, describeNetwork} from './platform';
 import {APP_VERSION, Session, saveLastChannel} from './store';
 import {Screen, VList, button, dialog, h, img, isTop, pop} from './ui';
+import * as Epg from './epg';
+import {chanTexts} from './home';
 
 declare const webapis: any;
 
@@ -244,9 +246,20 @@ export function playerScreen(queue: X.Stream[], startIndex: number, queueCategor
   const tDur = h('span');
   time.appendChild(tNow);
   time.appendChild(tDur);
+  // guia del canal en vivo: actual (titulo cortado si es largo, horario siempre completo) y siguiente
+  const epgNowRow = h('div', 'epgnow hidden');
+  const epgNowT = h('div', 't');
+  const epgHours = h('div', 'hrs');
+  epgNowRow.appendChild(epgNowT);
+  epgNowRow.appendChild(epgHours);
+  const epgDesc = h('div', 'epgdesc hidden');
+  const epgNext = h('div', 'epgnext hidden');
   osd.appendChild(title);
-  osd.appendChild(sub);
+  osd.appendChild(epgNowRow);
+  osd.appendChild(epgDesc);
   osd.appendChild(bar);
+  osd.appendChild(epgNext);
+  osd.appendChild(sub);
   osd.appendChild(time);
   el.appendChild(osd);
 
@@ -262,7 +275,7 @@ export function playerScreen(queue: X.Stream[], startIndex: number, queueCategor
     const r = h('div', 'chan');
     r.appendChild(h('div', 'num', String(i + 1)));
     r.appendChild(img('clogo', s.icon));
-    r.appendChild(h('div', 'name', s.name));
+    r.appendChild(chanTexts(s));
     return r;
   });
   rowsBox.appendChild(rows.el);
@@ -281,6 +294,7 @@ export function playerScreen(queue: X.Stream[], startIndex: number, queueCategor
         : '←→ retroceder / adelantar   ·   OK pausa';
     bar.classList.toggle('hidden', isLive());
     time.classList.toggle('hidden', isLive());
+    showEpg();
     updateTime();
     osd.classList.remove('hidden');
     clearTimeout(osdTimer);
@@ -292,6 +306,35 @@ export function playerScreen(queue: X.Stream[], startIndex: number, queueCategor
       }, ms);
     }
   }
+
+  function showEpg(): void {
+    const s = cur();
+    const now = isLive() ? Epg.now(s.id) : null;
+    const nxt = isLive() ? Epg.next(s.id) : null;
+    epgNowRow.classList.toggle('hidden', !now);
+    epgDesc.classList.toggle('hidden', !now || !now.description);
+    epgNext.classList.toggle('hidden', !nxt);
+    if (now) {
+      epgNowT.textContent = 'Ahora: ' + now.title;
+      epgHours.textContent = Epg.hours(now);
+      epgDesc.textContent = now.description;
+      bar.classList.remove('hidden'); // en vivo la barra muestra el avance del programa
+      barFill.style.width = Math.round(Epg.progress(now) * 100) + '%';
+    }
+    if (nxt) {
+      epgNext.textContent = 'Después: ' + Epg.startTime(nxt) + '   ' + nxt.title;
+    }
+  }
+
+  // llega la guia: repinta la barra (si esta a la vista) y la lista de canales
+  const stopEpg = Epg.listen(() => {
+    if (!osd.classList.contains('hidden')) {
+      showEpg();
+    }
+    if (listOpen) {
+      rows.refresh();
+    }
+  });
 
   function updateTime(): void {
     if (isLive()) {
@@ -527,6 +570,7 @@ export function playerScreen(queue: X.Stream[], startIndex: number, queueCategor
       clearTimeout(osdTimer);
       clearTimeout(seekTimer);
       clearInterval(stillTimer);
+      stopEpg();
       document.removeEventListener('visibilitychange', onVisibility);
       av.close();
       document.body.classList.remove('playing');
