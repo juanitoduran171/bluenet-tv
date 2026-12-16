@@ -594,9 +594,12 @@ export function PlayerScreen({queue, index, category, onExit}: Props) {
           </Text>
           {live && epgNow ? (
             <>
-              <Text style={s.epgNow} numberOfLines={1}>
-                {'Ahora: ' + epgNow.title + '     ' + Epg.hours(epgNow)}
-              </Text>
+              <View style={s.epgRow}>
+                <Text style={[s.epgNow, s.flex1]} numberOfLines={1}>
+                  {'Ahora: ' + epgNow.title}
+                </Text>
+                <Text style={[s.epgNow, s.epgHours]}>{Epg.hours(epgNow)}</Text>
+              </View>
               {epgNow.description ? (
                 <Text style={s.epgDesc} numberOfLines={2}>
                   {epgNow.description}
@@ -708,7 +711,10 @@ const s = StyleSheet.create({
   pname: {color: C.text, fontSize: 24},
   pguide: {color: C.muted, fontSize: 17, marginTop: 2},
   pguideOn: {color: C.text},
+  epgRow: {flexDirection: 'row', alignItems: 'center'},
+  flex1: {flex: 1},
   epgNow: {color: C.text, fontSize: 28, marginTop: 8},
+  epgHours: {marginLeft: 24},
   epgDesc: {color: C.muted, fontSize: 21, marginTop: 4},
   epgNext: {color: C.muted, fontSize: 22, marginTop: 6},
   pcurrent: {color: C.accentLight},
