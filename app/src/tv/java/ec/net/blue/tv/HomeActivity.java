@@ -110,13 +110,36 @@ public class HomeActivity extends Activity {
         super.onResume();
         ui.removeCallbacks(netTick);
         ui.post(netTick);
+        Epg.addListener(epgListener);
+        ui.removeCallbacks(epgTick);
+        ui.postDelayed(epgTick, 60000);
+        epgListener.onEpg(); // al volver del reproductor, programas al dia
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         ui.removeCallbacks(netTick);
+        ui.removeCallbacks(epgTick);
+        Epg.removeListener(epgListener);
     }
+
+    /** Llega la guia de canales a la vista, o cambia el programa en curso: se repinta la lista. */
+    private final Epg.Listener epgListener = new Epg.Listener() {
+        @Override
+        public void onEpg() {
+            if (chanAdapter != null) {
+                chanAdapter.notifyDataSetChanged();
+            }
+        }
+    };
+    private final Runnable epgTick = new Runnable() {
+        @Override
+        public void run() {
+            epgListener.onEpg();
+            ui.postDelayed(this, 60000);
+        }
+    };
 
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
@@ -1058,16 +1081,27 @@ public class HomeActivity extends Activity {
                 icon.setBackground(Ui.rect(c, Ui.LOGO_BG, 8, 0, 0));
                 icon.setPadding(Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4), Ui.dp(c, 4));
                 row.addView(icon, new LinearLayout.LayoutParams(Ui.dp(c, 56), Ui.dp(c, 56)));
+                LinearLayout texts = new LinearLayout(c);
+                texts.setOrientation(LinearLayout.VERTICAL);
                 name = new TextView(c);
                 name.setTextSize(19);
                 name.setTextColor(Ui.TEXT);
                 name.setSingleLine(true);
                 name.setEllipsize(TextUtils.TruncateAt.END);
+                texts.addView(name);
+                // programa que se emite ahora (EPG), si el canal tiene guia
+                TextView now = new TextView(c);
+                now.setTextSize(14);
+                now.setTextColor(Ui.textColors(Ui.TEXT, Ui.MUTED));
+                now.setSingleLine(true);
+                now.setEllipsize(TextUtils.TruncateAt.END);
+                now.setVisibility(View.GONE);
+                texts.addView(now);
                 LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(
                         0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 nl.leftMargin = Ui.dp(c, 16);
-                row.addView(name, nl);
-                row.setTag(new View[]{icon, name});
+                row.addView(texts, nl);
+                row.setTag(new View[]{icon, name, now});
             } else {
                 row = (LinearLayout) convert;
             }
@@ -1076,6 +1110,14 @@ public class HomeActivity extends Activity {
             name = (TextView) h[1];
             Stream s = shown.get(i);
             name.setText(s.name);
+            TextView now = (TextView) h[2];
+            XtreamClient.Program p = Epg.now(s.id);
+            if (p != null) {
+                now.setText(p.title + "   ·   " + Epg.hours(p));
+                now.setVisibility(View.VISIBLE);
+            } else {
+                now.setVisibility(View.GONE);
+            }
             ImageLoader.load(icon, s.icon, 128);
             return row;
         }

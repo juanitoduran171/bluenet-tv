@@ -34,6 +34,14 @@ public class XtreamClientTest {
         Auth ar = XtreamClient.authenticate("http://127.0.0.1:18080/redir/", U, P);
         check("redireccion 302 seguida", ar.base.endsWith("/redir"));
 
+        // ---- EPG
+        List<Program> ep = XtreamClient.shortEpg("http://127.0.0.1:18080", U, P, "101", 3);
+        check("epg: 3 programas", ep.size() == 3);
+        check("epg: titulo base64 con acentos", ep.size() > 0 && ep.get(0).title.equals("Noticias de la mañana"));
+        check("epg: horas en ms y ordenadas", ep.size() == 3 && ep.get(0).start > 1600000000000L && ep.get(0).end == ep.get(1).start);
+        check("epg: canal sin guia -> vacio", XtreamClient.shortEpg("http://127.0.0.1:18080", U, P, "999", 3).isEmpty());
+        check("epg: respuesta rara -> vacio", XtreamClient.parseEpg("[]").isEmpty() && XtreamClient.parseEpg("{\"epg_listings\":false}").isEmpty());
+        check("epg: titulo sin base64 queda igual", XtreamClient.b64("Hola!").equals("Hola!"));
         String b = au.base;
         List<Category> lc = XtreamClient.categories(b, U, P, true);
         check("cats live: 2", lc.size() == 2);
