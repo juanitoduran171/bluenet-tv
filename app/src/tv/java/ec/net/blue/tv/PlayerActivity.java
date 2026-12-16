@@ -788,9 +788,9 @@ public class PlayerActivity extends Activity {
             name.setTextColor(Ui.textColors(Ui.TEXT, i == index ? Ui.ACCENT_LIGHT : Ui.TEXT));
             ImageLoader.load((ImageView) v[1], st.icon, 96);
             TextView now = (TextView) v[3];
-            XtreamClient.Program p = st.live ? Epg.now(st.id) : null;
-            if (p != null) {
-                now.setText(p.title + "   ·   " + Epg.hours(p));
+            String guide = st.live ? Epg.line(st.id) : null;
+            if (guide != null) {
+                now.setText(guide);
                 now.setVisibility(View.VISIBLE);
             } else {
                 now.setVisibility(View.GONE);

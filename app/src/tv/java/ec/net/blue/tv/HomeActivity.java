@@ -1111,9 +1111,9 @@ public class HomeActivity extends Activity {
             Stream s = shown.get(i);
             name.setText(s.name);
             TextView now = (TextView) h[2];
-            XtreamClient.Program p = Epg.now(s.id);
-            if (p != null) {
-                now.setText(p.title + "   ·   " + Epg.hours(p));
+            String guide = Epg.line(s.id);
+            if (guide != null) {
+                now.setText(guide);
                 now.setVisibility(View.VISIBLE);
             } else {
                 now.setVisibility(View.GONE);

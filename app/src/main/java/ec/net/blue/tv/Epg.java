@@ -30,7 +30,9 @@ final class Epg {
     private static final long REFRESH_MS = 30 * 60 * 1000L;
     /** Canal sin guia (o error de red): se reintenta mas tarde, sin insistir en cada repintado. */
     private static final long EMPTY_RETRY_MS = 10 * 60 * 1000L;
-    private static final int LIMIT = 4;
+    private static final int LIMIT = 5;
+    /** Si faltan programas siguientes, no se vuelve a pedir antes de esto (el panel puede no tener mas). */
+    private static final long MIN_REFETCH_MS = 2 * 60 * 1000L;
 
     interface Listener {
         void onEpg();
@@ -96,6 +98,32 @@ final class Epg {
         return null;
     }
 
+    /**
+     * Linea para las listas de canales: el programa actual con su horario y los dos siguientes, separados
+     * con "|" (lo que no entra se corta a la derecha). Null si el canal no tiene guia (aun).
+     */
+    static String line(String streamId) {
+        List<Program> l = programs(streamId);
+        long t = System.currentTimeMillis();
+        StringBuilder sb = new StringBuilder();
+        int nexts = 0;
+        for (Program p : l) {
+            if (p.end <= t) {
+                continue;
+            }
+            if (p.start <= t) {
+                sb.append(p.title).append("  ").append(hours(p));
+            } else if (nexts < 2) {
+                if (sb.length() > 0) {
+                    sb.append("   |   ");
+                }
+                sb.append(startTime(p)).append("  ").append(p.title);
+                nexts++;
+            }
+        }
+        return sb.length() == 0 ? null : sb.toString();
+    }
+
     /** Avance del programa (0..1). */
     static float progress(Program p) {
         long t = System.currentTimeMillis();
@@ -134,9 +162,14 @@ final class Epg {
         if (t - e.fetchedAt > REFRESH_MS) {
             return true;
         }
-        // quedan pocos programas por delante: pedimos los siguientes
-        Program last = e.programs.get(e.programs.size() - 1);
-        return t >= last.start;
+        // quedan menos de dos programas por delante (la lista muestra los dos siguientes): pedimos mas
+        int ahead = 0;
+        for (Program p : e.programs) {
+            if (p.start > t) {
+                ahead++;
+            }
+        }
+        return ahead < 2 && t - e.fetchedAt > MIN_REFETCH_MS;
     }
 
     private static void request(final String streamId) {
