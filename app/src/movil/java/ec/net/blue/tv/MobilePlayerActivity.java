@@ -96,7 +96,9 @@ public class MobilePlayerActivity extends Activity {
     private TextView title;
     private TextView subtitle;
     private LinearLayout epgBox;     // guia (EPG) del canal en vivo, debajo del titulo
+    private LinearLayout epgNowRow;
     private TextView epgNow;
+    private TextView epgHours;
     private ProgressBar epgBar;
     private TextView epgDesc;
     private TextView epgNext;
@@ -569,10 +571,20 @@ public class MobilePlayerActivity extends Activity {
         epgBox.setOrientation(LinearLayout.VERTICAL);
         epgBox.setPadding(Ui.dp(c, 16), 0, Ui.dp(c, 16), Ui.dp(c, 10));
         epgBox.setVisibility(View.GONE);
+        // fila "Ahora": el titulo se corta si es largo, el horario siempre se ve completo
+        epgNowRow = new LinearLayout(c);
+        epgNowRow.setOrientation(LinearLayout.HORIZONTAL);
         epgNow = MobileUi.text(c, 15, Ui.TEXT);
         epgNow.setSingleLine(true);
         epgNow.setEllipsize(TextUtils.TruncateAt.END);
-        epgBox.addView(epgNow);
+        epgNowRow.addView(epgNow, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        epgHours = MobileUi.text(c, 15, Ui.TEXT);
+        epgHours.setSingleLine(true);
+        LinearLayout.LayoutParams ehl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ehl.leftMargin = Ui.dp(c, 10);
+        epgNowRow.addView(epgHours, ehl);
+        epgBox.addView(epgNowRow);
         epgBar = new ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
         epgBar.setMax(1000);
         LinearLayout.LayoutParams ebl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, 4));
@@ -724,11 +736,12 @@ public class MobilePlayerActivity extends Activity {
         }
         epgBox.setVisibility(View.VISIBLE);
         if (now != null) {
-            epgNow.setText("Ahora: " + now.title + "   " + Epg.hours(now));
+            epgNow.setText("Ahora: " + now.title);
+            epgHours.setText(Epg.hours(now));
             epgBar.setProgress(Math.round(Epg.progress(now) * 1000));
             epgDesc.setText(now.description);
         }
-        epgNow.setVisibility(now != null ? View.VISIBLE : View.GONE);
+        epgNowRow.setVisibility(now != null ? View.VISIBLE : View.GONE);
         epgBar.setVisibility(now != null ? View.VISIBLE : View.GONE);
         epgDesc.setVisibility(now != null && now.description.length() > 0 ? View.VISIBLE : View.GONE);
         epgNext.setText(next != null ? "Después: " + Epg.startTime(next) + "   " + next.title : "");
