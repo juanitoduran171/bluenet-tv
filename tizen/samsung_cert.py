@@ -3,12 +3,16 @@
 Certificados de Samsung para instalar BLUEnet TV en televisores Samsung (sin la ventana grafica de
 Tizen Studio). Hace lo mismo que la extension "Samsung Certificate" de Tizen Studio:
 
-  1) python3 samsung_cert.py login
-       Abre la pagina de inicio de sesion de Samsung; la persona inicia sesion con SU cuenta Samsung.
+  Cada cuenta Samsung tiene su carpeta (--cuenta, por defecto "bluenet" = cuenta de la empresa, la que publica
+  en la tienda). "personal" es la cuenta con la que se hicieron las primeras pruebas en el emulador.
+
+  1) python3 samsung_cert.py [--cuenta bluenet] login
+       Abre la pagina de inicio de sesion de Samsung; la persona inicia sesion con la cuenta Samsung elegida.
        Samsung redirige a http://localhost:4794/signin/callback y aqui se guarda el token.
-  2) python3 samsung_cert.py create --duid <DUID del TV> [--duid <otro DUID> ...]
+  2) python3 samsung_cert.py [--cuenta bluenet] create --duid <DUID del TV> [--duid <otro DUID> ...]
        Pide a Samsung el certificado de autor y el de distribuidor (con los televisores permitidos),
-       arma los .p12 y crea el perfil de firma "BLUEnet" en el CLI de Tizen.
+       arma los .p12 y crea el perfil de firma en el CLI de Tizen ("BLUEnet" para la cuenta de la empresa,
+       "BLUEnet-<cuenta>" para las demas).
   3) tizen package -t wgt -s BLUEnet -- <carpeta>   (lo hace build_wgt.sh)
 
 Las claves privadas, los certificados y las contrasenas quedan en ~/tools/tizen-studio-data/keystore/samsung
@@ -26,7 +30,8 @@ import urllib.request
 import uuid
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
-HOME = os.path.expanduser('~/tools/tizen-studio-data/keystore/samsung')
+BASE = os.path.expanduser('~/tools/tizen-studio-data/keystore/samsung')
+HOME = BASE  # se fija con --cuenta
 TIZEN = os.path.expanduser('~/tools/tizen-studio/tools/ide/bin/tizen')
 CA_JAR = os.path.expanduser(
     '~/tools/tizen-studio/tools/certificate-manager/plugins/org.tizen.common.cert_1.0.0.202510211036.jar')
@@ -35,6 +40,13 @@ LOGIN_URL = ('https://account.samsung.com/mobile/account/check.do?serviceID=v285
 AUTHORS = 'https://svdca.samsungqbe.com/apis/v3/authors'
 DISTRIBUTORS = 'https://svdca.samsungqbe.com/apis/v3/distributors'
 PROFILE = 'BLUEnet'
+
+
+def use_account(cuenta):
+    global HOME, PROFILE
+    # la cuenta personal quedo en la carpeta base (asi se creo al principio)
+    HOME = BASE if cuenta == 'personal' else os.path.join(BASE, cuenta)
+    PROFILE = 'BLUEnet' if cuenta == 'bluenet' else 'BLUEnet-' + cuenta
 
 
 def path(name):
@@ -189,12 +201,14 @@ def create(duids, name):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument('--cuenta', default='bluenet', help='bluenet (empresa, por defecto) o personal')
     sub = ap.add_subparsers(dest='cmd', required=True)
     sub.add_parser('login')
     c = sub.add_parser('create')
     c.add_argument('--duid', action='append', required=True, help='DUID del televisor (se puede repetir)')
     c.add_argument('--name', default='BLUEnet')
     a = ap.parse_args()
+    use_account(a.cuenta)
     if a.cmd == 'login':
         login()
     else:

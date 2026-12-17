@@ -31,8 +31,10 @@ en la UI normal. Todo el texto de la app está en español.
   - Instalable: `tizen/build_wgt.sh` → `tizen/BLUEnet-TV.wgt` firmado con el perfil "BLUEnet". Los TV Samsung (y el
     emulador Tizen 10) exigen certificado de Samsung con el DUID de cada TV: `samsung_cert.py login` (la persona inicia
     sesión con su cuenta Samsung en el navegador) y `samsung_cert.py create --duid <DUID> [--duid ...]`.
-    Claves y contraseñas en `~/tools/tizen-studio-data/keystore/samsung` (fuera del repo); el certificado de AUTOR no
-    debe perderse ni cambiarse (si cambia, los TV no aceptan la actualización).
+    Se firma con la cuenta Samsung de la EMPRESA (`--cuenta bluenet`, por defecto; perfil "BLUEnet") para publicar en
+    la tienda (Seller Office); la cuenta personal de las primeras pruebas quedó como `--cuenta personal`.
+    Claves y contraseñas en `~/tools/tizen-studio-data/keystore/samsung/bluenet` (fuera del repo); el certificado de
+    AUTOR no debe perderse ni cambiarse (si cambia, los TV no aceptan la actualización). Vence en dic 2027.
   - Herramientas: `~/tools/tizen-studio` (CLI `tools/ide/bin/tizen`, `tools/sdb`, emulador `tools/emulator/bin/em-cli
     launch -n T-samsung-10.0-x86_64`, DUID con `sdb shell 0 getduid`). TV real: Apps → 12345 → Developer mode con la IP
     de la PC, luego `sdb connect <ip-tv>`.
