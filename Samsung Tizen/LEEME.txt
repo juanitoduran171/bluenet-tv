@@ -8,8 +8,10 @@ Instalar con memoria USB (solo algunos modelos lo permiten):
   2. Con el televisor encendido, conecta la USB. Si el modelo lo admite, la app se instala sola
      y aparece en Apps / Mis apps.
 
-IMPORTANTE: el archivo esta firmado con un certificado de desarrollador de Samsung que solo
+IMPORTANTE: el archivo esta firmado con un certificado de desarrollador de Samsung de la cuenta de BLUEnet que solo
 incluye los televisores registrados (hoy: el emulador de pruebas). Un televisor que no esta en la
 lista rechaza la instalacion. Para agregar un televisor: activar Developer mode (Apps -> 12345,
 IP de la PC), leer su DUID y volver a firmar con tizen/samsung_cert.py create --duid ...
 La forma definitiva para todos los clientes es publicar la app en la tienda de Samsung.
+Si un televisor tiene instalada una version anterior firmada con otra cuenta, hay que
+desinstalarla antes de instalar esta.
